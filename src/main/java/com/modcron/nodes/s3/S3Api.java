@@ -32,8 +32,9 @@ import java.util.regex.Pattern;
  * with every request signed here ({@link SigV4}, no AWS SDK). What it adds to the kit:
  *
  * <ul>
- *   <li><b>A PUT is never sent again once it may have reached the service.</b> The kit sends a PUT
- *       again after a lost answer (a PUT is safe to repeat in HTTP's terms); a put of an object, a
+ *   <li><b>A PUT is never sent again once it may have reached the service.</b> The kit sends only a
+ *       GET or HEAD again by its method; {@link #send} marks its requests (a part of a multipart
+ *       upload, a DELETE) idempotent so they are; a put of an object, a
  *       copy and the like go through {@link #once}, whose client makes one try, and which tries again
  *       only when the service said it did nothing (slow down, a 429, a connection never made). A part
  *       of a multipart upload is the exception the other way: a part is the same part whichever try
@@ -487,6 +488,9 @@ final class S3Api implements AutoCloseable {
     }
     if (c.timeout() != null) {
       r.timeout(c.timeout());
+    }
+    if (!once) {
+      r.idempotent(); // send(Call) is for requests that are safe to repeat: the kit no longer decides it by the method
     }
     boolean[] transientClient = {false};
     KitHttp http;

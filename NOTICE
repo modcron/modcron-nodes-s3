@@ -1,0 +1,20 @@
+Modcron S3 storage nodes
+Copyright 2026 Luumo Factory Limited
+
+This product is a plugin for Modcron and is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Bundled in the plugin jar (shaded in and relocated to com.modcron.nodes.s3.kit):
+
+  Modcron plugin kit 0.1.0 (com.modcron:modcron-plugin-kit)
+    Copyright 2026 Luumo Factory Limited. Apache License 2.0, the same licence as this plugin (see LICENSE).
+    https://github.com/modcron/modcron-plugin-kit
+
+Third-party software: none is bundled. The Modcron Node API and Jackson are provided by the Modcron server that
+loads the plugin and are not part of this jar. The plugin signs its requests (AWS Signature Version 4) with its own
+code and uses no AWS SDK; it talks to S3-compatible services over HTTP(S) and contains none of their code.
+
+For its tests only (never in the jar, never in this repository): a MinIO server (GNU AGPL v3, https://min.io) that the
+tests start on the loopback address if they find its binary. It is a separate program the tests run, not a library.
+
+The tests also use the AWS Signature Version 4 test suite (src/test/resources/aws4_testsuite, with its own LICENSE and
+NOTICE), Apache License 2.0, Copyright 2019 Amazon.com, Inc. or its affiliates. It is not in the jar.

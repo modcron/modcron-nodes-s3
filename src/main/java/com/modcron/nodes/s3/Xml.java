@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.modcron.nodes.s3;
+
+import com.modcron.node.NodeError;
+import java.io.StringReader;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
+
+/** Reads the XML an S3 service answers a list with. No DTD and no external entity is ever read. */
+final class Xml {
+  private Xml() {}
+
+  private static XMLInputFactory factory() {
+    XMLInputFactory f = XMLInputFactory.newFactory();
+    f.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+    f.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+    f.setProperty(XMLInputFactory.IS_COALESCING, true);
+    return f;
+  }
+
+  /** A ListObjectsV2 answer asked for with {@code encoding-type=url}. */
+  static S3Api.Listing listing(String xml) throws NodeError {
+    List<S3Api.Entry> objects = new ArrayList<>();
+    List<String> prefixes = new ArrayList<>();
+    boolean truncated = false;
+    String next = null;
+    boolean urlEncoded = false;
+    try {
+      XMLStreamReader r = factory().createXMLStreamReader(new StringReader(xml));
+      List<String> path = new ArrayList<>();
+      String key = null;
+      long size = 0;
+      String modified = null;
+      String etag = null;
+      String storage = null;
+      StringBuilder text = new StringBuilder();
+      while (r.hasNext()) {
+        int e = r.next();
+        if (e == XMLStreamConstants.START_ELEMENT) {
+          path.add(r.getLocalName());
+          text.setLength(0);
+          if (path.size() == 2 && path.get(1).equals("Contents")) {
+            key = null;
+            size = 0;
+            modified = null;
+            etag = null;
+            storage = null;
+          }
+        } else if (e == XMLStreamConstants.CHARACTERS) {
+          text.append(r.getText());
+        } else if (e == XMLStreamConstants.END_ELEMENT) {
+          String name = path.remove(path.size() - 1);
+          String t = text.toString();
+          text.setLength(0);
+          if (path.size() == 1) {
+            switch (name) {
+              case "IsTruncated" -> truncated = t.strip().equalsIgnoreCase("true");
+              case "NextContinuationToken" -> next = t;
+              case "EncodingType" -> urlEncoded = t.strip().equalsIgnoreCase("url");
+              default -> {}
+            }
+          } else if (path.size() == 2 && path.get(1).equals("Contents")) {
+            switch (name) {
+              case "Key" -> key = t;
+              case "Size" -> size = parse(t);
+              case "LastModified" -> modified = t.strip();
+              case "ETag" -> etag = S3Api.unquote(t);
+              case "StorageClass" -> storage = t.strip();
+              default -> {}
+            }
+          } else if (path.size() == 2 && path.get(1).equals("CommonPrefixes") && name.equals("Prefix")) {
+            prefixes.add(t);
+          }
+          if (path.size() == 1 && name.equals("Contents") && key != null) {
+            objects.add(new S3Api.Entry(key, size, modified, etag, storage));
+          }
+        }
+      }
+      r.close();
+    } catch (XMLStreamException e) {
+      throw new NodeError(
+          S3Api.SERVICE + "'s list answer could not be read (" + Support.cut(String.valueOf(e.getMessage()), 120).replaceAll("\\s+", " ") + ")");
+    }
+    if (urlEncoded) { // the service applied the encoding we asked for: keys and prefixes are encoded
+      List<S3Api.Entry> plain = new ArrayList<>();
+      for (S3Api.Entry o : objects) {
+        plain.add(new S3Api.Entry(decode(o.key()), o.size(), o.lastModified(), o.etag(), o.storageClass()));
+      }
+      objects = plain;
+      List<String> decoded = new ArrayList<>();
+      for (String s : prefixes) {
+        decoded.add(decode(s));
+      }
+      prefixes = decoded;
+    }
+    return new S3Api.Listing(objects, prefixes, truncated, next);
+  }
+
+  private static long parse(String t) {
+    try {
+      return Long.parseLong(t.strip());
+    } catch (NumberFormatException e) {
+      return 0;
+    }
+  }
+
+  private static String decode(String s) {
+    return URLDecoder.decode(s, StandardCharsets.UTF_8);
+  }
+}

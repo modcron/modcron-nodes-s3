@@ -5,7 +5,7 @@
   <groupId>com.modcron</groupId>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-s3</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>Modcron S3 storage nodes</name>
   <description>S3 storage nodes for Modcron: S3 (put, get, delete, list, head, copy and presigned URLs, with streams and multipart uploads) and S3 In (new objects under a prefix), for Amazon S3 and S3-compatible services such as MinIO, Backblaze B2, Cloudflare R2 and Wasabi.</description>
   <url>https://github.com/modcron/modcron-nodes-s3</url>

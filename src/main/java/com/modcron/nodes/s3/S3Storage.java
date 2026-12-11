@@ -52,7 +52,7 @@ public record S3Storage(
             kind = FieldKind.SECRET,
             required = true,
             help =
-                "The secret access key. Kept in the secrets store; never shown again, never"
+                "The secret access key. Kept in the server's encrypted secrets file; never shown again, never"
                     + " written to a log line, an error or a Modcron message. A new secret key is"
                     + " used from the next call on, with no reset. A presigned URL made with it"
                     + " works only while this key does.")

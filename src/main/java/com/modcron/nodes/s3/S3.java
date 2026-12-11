@@ -862,7 +862,24 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
       outer:
       while (true) {
         int ask = Math.min(S3Api.PAGE, most - objectsSeen);
-        S3Api.Listing page = a.listPage(bucket, prefix, delimiter, after, token, Math.max(1, ask));
+        S3Api.Listing page;
+        try {
+          page = a.listPage(bucket, prefix, delimiter, after, token, Math.max(1, ask), objectsSeen > 0);
+        } catch (com.modcron.node.Overloaded busy) {
+          if (objectsSeen == 0) {
+            throw busy;
+          }
+          // Objects are held and the read never waits for room while holding them (two lists each holding
+          // objects and waiting for the other's would stall for the whole time limit).
+          throw new NodeError(
+              "The list holds "
+                  + Support.count(objectsSeen, "object")
+                  + " and the server has no working memory for the next page now ("
+                  + busy.getMessage()
+                  + "). Nothing was changed: ask for fewer objects (Most objects), a narrower Prefix or a Delimiter,"
+                  + " or list again when other nodes have finished",
+              busy);
+        }
         for (S3Api.Entry e : page.objects()) {
           if (objectsSeen >= most) {
             truncated = true;

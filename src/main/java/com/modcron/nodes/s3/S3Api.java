@@ -443,6 +443,14 @@ final class S3Api implements AutoCloseable {
 
   /** As above; with {@code cap} above 0 the answer is a file (an object or a part of one) up to that size. */
   private KitAnswer exec(Call c, boolean once, long cap) throws NodeError {
+    return exec(c, once, cap, false);
+  }
+
+  /**
+   * As above; {@code holding}: the caller holds working memory of its own (what it has gathered), so
+   * reading the answer never waits for more: it is refused at once, as {@code Overloaded}.
+   */
+  private KitAnswer exec(Call c, boolean once, long cap, boolean holding) throws NodeError {
     Addressing.Target t = target(c.bucket(), c.key());
     Instant at = signingClock.get();
     Map<String, String> headers = new LinkedHashMap<>();
@@ -471,6 +479,9 @@ final class S3Api implements AutoCloseable {
             at);
     KitRequest r =
         KitRequest.method(c.method(), t.path() + (query.isEmpty() ? "" : "?" + query));
+    if (holding) {
+      r.holding();
+    }
     for (Map.Entry<String, String> h : c.headers().entrySet()) {
       r.header(h.getKey(), h.getValue());
     }
@@ -768,6 +779,22 @@ final class S3Api implements AutoCloseable {
   Listing listPage(
       String bucket, String prefix, String delimiter, String startAfter, String token, int max)
       throws NodeError {
+    return listPage(bucket, prefix, delimiter, startAfter, token, max, false);
+  }
+
+  /**
+   * One page of a list; {@code holding}: the caller holds the objects it has gathered, so the read
+   * never waits for working memory (refused at once as {@code Overloaded}).
+   */
+  Listing listPage(
+      String bucket,
+      String prefix,
+      String delimiter,
+      String startAfter,
+      String token,
+      int max,
+      boolean holding)
+      throws NodeError {
     Call c =
         new Call("GET", bucket, null)
             .query("list-type", "2")
@@ -785,7 +812,7 @@ final class S3Api implements AutoCloseable {
     if (token != null) {
       c = c.query("continuation-token", token);
     }
-    try (KitAnswer a = send(c)) {
+    try (KitAnswer a = exec(c, false, -1, holding)) {
       return Xml.listing(a.text());
     } catch (CallFailed f) {
       if (f.status() == 404) {

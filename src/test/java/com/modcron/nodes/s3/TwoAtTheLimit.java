@@ -32,7 +32,7 @@ public final class TwoAtTheLimit {
     try (minio) {
       String bucket = minio.newBucket();
       long work = Math.max(32L << 20, Runtime.getRuntime().maxMemory() / 4) / 2;
-      System.out.println("Working memory: " + (work >> 20) + " MiB; each stream " + (SIZE >> 20) + " MiB");
+      System.out.println("Working memory: " + (work >> 20) + " MB; each stream " + (SIZE >> 20) + " MB");
       long t0 = System.nanoTime();
       Map<String, String> sent = new java.util.HashMap<>();
       try (Flows up = new Flows(work)) {

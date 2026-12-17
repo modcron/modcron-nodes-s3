@@ -198,6 +198,57 @@ class S3InTest {
   }
 
   @Test
+  void keyOrderWithDownloadHoldsOneObjectAtATimeAndListsAPageOfKeysAtATime() {
+    feed.page = 1000; // as S3 gives
+    int objects = 1000;
+    // when object k is read, how many objects read before it have not gone out yet: the most
+    java.util.concurrent.atomic.AtomicReference<NodeHarness> harness = new java.util.concurrent.atomic.AtomicReference<>();
+    java.util.concurrent.atomic.AtomicInteger mostHeld = new java.util.concurrent.atomic.AtomicInteger();
+    for (int i = 0; i < objects; i++) {
+      String key = String.format("k%04d", i);
+      int k = i;
+      feed.add(key, T + i);
+      fake.on(
+          "GET",
+          "/bkt/" + key,
+          s -> {
+            NodeHarness h = harness.get();
+            int out = h == null ? 0 : h.received("out").size();
+            mostHeld.accumulateAndGet(k - out, Math::max);
+            return com.modcron.kit.testing.FakeService.Answer.status(200, "object " + key).header("Content-Type", "text/plain");
+          });
+    }
+    long t0 = System.nanoTime();
+    NodeHarness.Builder b = in(Map.of("detect", "key order", "start", "every object first", "download", true));
+    try (NodeHarness h = b.start()) {
+      harness.set(h);
+      Rounds.quiet();
+      int polls = 0;
+      while (keys(h).size() < objects && polls < 2 * objects) {
+        poll(h);
+        polls++;
+      }
+      long lists = fake.seen("GET", "/bkt").size();
+      long gets = fake.seen().stream().filter(s -> s.path().startsWith("/bkt/")).count();
+      System.out.printf(
+          "%d objects: %d list requests, %d object reads, %d polls by hand, %d ms, at most %d objects read and not yet sent%n",
+          objects, lists, gets, polls, (System.nanoTime() - t0) / 1_000_000, mostHeld.get());
+      assertThat(keys(h)).hasSize(objects).doesNotHaveDuplicates().isSorted();
+      for (Message m : h.received("out")) {
+        String key = m.payload().path("key").asString();
+        assertThat(m.attachments().get(key).size()).isEqualTo(("object " + key).length());
+      }
+      // a page's objects are all held until it is sent: one object a page, so an object is read
+      // only once those before it have gone out (a few may still be on their way to the output)
+      assertThat(mostHeld.get()).isLessThanOrEqualTo(3);
+      // the keys are listed a page of 100 at a time, not one at a time
+      assertThat(fake.seen("GET", "/bkt")).allSatisfy(s -> assertThat(s.q("max-keys")).isEqualTo("100"));
+      assertThat(lists).isLessThanOrEqualTo(objects / S3In.PAGE + 2);
+      assertThat(gets).isEqualTo(objects);
+    }
+  }
+
+  @Test
   void keyOrderFromTheStartSendsEverythingThenGoesOn() {
     for (int i = 0; i < 230; i++) {
       feed.add(String.format("k%03d", i), T + i);

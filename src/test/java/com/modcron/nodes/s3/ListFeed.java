@@ -12,13 +12,16 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * A stand-in bucket for S3 In's tests: a list the test edits (with the modified times it chooses,
  * which a real server never lets one do), answered as ListObjectsV2 does, in pages of two so that
- * paging is always met.
+ * paging is always met (or of {@link #page}, up to the max-keys asked for).
  */
 final class ListFeed {
   record Obj(String key, long millis, String etag, long size) {}
 
   final List<Obj> objects = new CopyOnWriteArrayList<>();
   static final int PAGE = 2;
+
+  /** The most keys a page gives. */
+  int page = PAGE;
 
   ListFeed add(String key, long millis) {
     return add(key, millis, "e-" + key + "-" + millis);
@@ -37,7 +40,7 @@ final class ListFeed {
     all.sort(Comparator.comparing(Obj::key));
     List<Obj> matching = all.stream().filter(o -> o.key().startsWith(prefix) && (after == null || o.key().compareTo(after) > 0)).toList();
     int from = s.q("continuation-token") == null ? 0 : Integer.parseInt(s.q("continuation-token"));
-    int max = Math.min(PAGE, s.q("max-keys") == null ? PAGE : Integer.parseInt(s.q("max-keys")));
+    int max = Math.min(page, s.q("max-keys") == null ? page : Integer.parseInt(s.q("max-keys")));
     int to = Math.min(matching.size(), from + max);
     StringBuilder b = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult><Name>bkt</Name><Prefix>")
         .append(prefix).append("</Prefix><KeyCount>").append(to - from).append("</KeyCount><MaxKeys>").append(max)

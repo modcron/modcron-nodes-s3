@@ -153,8 +153,9 @@ public class S3In extends PollingTrigger<S3In.Config> {
               defaultValue = "8",
               showWhen = "download=true",
               help =
-                  "The largest object downloaded, from 1 to 512 MB; it is held in the server's working"
-                      + " memory while the Modcron message is sent.")
+                  "The largest object downloaded, from 1 to 512 MB. Objects are downloaded one at a"
+                      + " time, each read straight into its attachment and held once, in the server's"
+                      + " memory, until its Modcron message is sent.")
           Integer largestMib,
       @Field(
               label = "Check every (seconds)",
@@ -173,6 +174,11 @@ public class S3In extends PollingTrigger<S3In.Config> {
   private record Candidates(JsonNode place, List<Found> rest) {}
 
   private record Found(S3Api.Entry e, long millis) {}
+
+  /** Keys in key order a list found and has not sent yet, valid for the place after the last sent. */
+  private volatile Listed listed;
+
+  private record Listed(JsonNode place, List<S3Api.Entry> rest, boolean truncated) {}
 
   @Override
   public boolean skipsTlsChecks(Config c, ServiceView services) {
@@ -220,6 +226,7 @@ public class S3In extends PollingTrigger<S3In.Config> {
     S3Api a = api;
     api = null;
     cache = null;
+    listed = null;
     if (a != null) {
       a.close();
     }
@@ -330,9 +337,33 @@ public class S3In extends PollingTrigger<S3In.Config> {
     }
     String after = place == null ? "" : place.path("after").asString("");
     poll.checkNotStopped();
-    S3Api.Listing l = a.listPage(bucket, prefix, null, after.isEmpty() ? null : after, null, PAGE);
-    List<S3Api.Entry> found = l.objects();
-    return items(poll, a, bucket, found, found.isEmpty() ? null : found.get(found.size() - 1), place, scope, l.truncated(), null);
+    if (!Boolean.TRUE.equals(c.download())) {
+      S3Api.Listing l = a.listPage(bucket, prefix, null, after.isEmpty() ? null : after, null, PAGE);
+      List<S3Api.Entry> found = l.objects();
+      return items(poll, a, bucket, found, found.isEmpty() ? null : found.get(found.size() - 1), place, scope, l.truncated(), null);
+    }
+    // With Download on, one object a page, as by modified time: a page's objects are all held until
+    // it is sent. The keys are still listed a page at a time; the rest wait for the next pages.
+    Listed have = listed;
+    List<S3Api.Entry> rest;
+    boolean truncated;
+    if (have != null && !have.rest().isEmpty() && place != null && have.place().equals(place) && !poll.byHand()) {
+      rest = have.rest();
+      truncated = have.truncated();
+    } else {
+      S3Api.Listing l = a.listPage(bucket, prefix, null, after.isEmpty() ? null : after, null, PAGE);
+      rest = l.objects();
+      truncated = l.truncated();
+    }
+    if (rest.isEmpty()) {
+      listed = null;
+      return items(poll, a, bucket, rest, null, place, scope, false, null);
+    }
+    S3Api.Entry first = rest.getFirst();
+    List<S3Api.Entry> after1 = new ArrayList<>(rest.subList(1, rest.size()));
+    boolean more = !after1.isEmpty() || truncated;
+    listed = new Listed(keyPlace(scope, first.key()), after1, truncated);
+    return items(poll, a, bucket, List.of(first), first, place, scope, more, null);
   }
 
   private Page pollByTime(Poll<Config> poll, S3Api a, String bucket, String scope, JsonNode place) throws Exception {

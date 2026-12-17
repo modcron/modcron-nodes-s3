@@ -45,7 +45,7 @@ AccessDenied: Access Denied").
 
 ## S3 In
 A Modcron message for each new object under a prefix: `{bucket, key, size, etag, lastModified, storageClass}`, with the
-object as an attachment if *Download* is on. By default *new* means a later modified time than where it read to,
+object as an attachment if *Download* is on (one object at a time, up to *Largest object*). By default *new* means a later modified time than where it read to,
 looking back over *Late arrivals* (10 minutes) so an upload in parts that finishes late is found; or by *key order*
 for keys that grow. It reads the whole prefix at each look: **use a narrow prefix**. Nothing is sent twice or skipped,
 also across a restart or an upgrade. See [ADR 2](docs/adr/0002-s3-in-looks-back-over-a-window.md).

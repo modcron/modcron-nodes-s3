@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
  * two objects into attachments with Largest object at its most, then as streams with Part size at
  * its most ({@link TwoReadsAtTheLargest}). Each read ends in the whole object or in words, never
  * in the end of the JVM, five times over, for objects that fit the working memory side by side
- * (8 MB each) and for objects each given working memory only alone (24 MB each).
+ * (8 MB each) and for objects each given working memory only alone (24 MB each); and one read
+ * alone of an object as large as the server's working memory.
  *
  * <p>That an object is held once while it is read, not twice, is shown by {@link HeldOnceTest}.
  */
@@ -31,6 +32,17 @@ class LargestReadTest {
         assertThat(r.outOfMemory()).as(mb + " MB, run " + run + ": " + r.output()).isFalse();
         assertThat(r.exitCode()).as(mb + " MB, run " + run + ": " + r.output()).isZero();
       }
+    }
+  }
+
+  @Test
+  void oneReadOfAnObjectAsLargeAsTheWorkingMemoryEndsInTheObjectOrInWordsOnA128MbHeap() throws Exception {
+    TestMinio.requireBinary();
+    for (int run = 1; run <= 5; run++) {
+      SmallHeap.Result r = SmallHeap.run(SmallHeap.HEAP, 600, TwoReadsAtTheLargest.class, "share", "one");
+      System.out.println("One object of the working memory, run " + run + " of 5:\n" + r.output());
+      assertThat(r.outOfMemory()).as("run " + run + ": " + r.output()).isFalse();
+      assertThat(r.exitCode()).as("run " + run + ": " + r.output()).isZero();
     }
   }
 }

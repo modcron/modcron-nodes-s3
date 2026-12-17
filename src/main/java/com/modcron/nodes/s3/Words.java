@@ -95,7 +95,7 @@ final class Words {
       case "EntityTooLarge":
         return "the object is larger than the service takes in one request or at all";
       case "EntityTooSmall":
-        return "a part of a multipart upload other than the last is smaller than 5 MiB";
+        return "a part of a multipart upload other than the last is smaller than 5 MB";
       case "XAmzContentSHA256Mismatch", "BadDigest":
         return "what the service received is not what was sent";
       default:

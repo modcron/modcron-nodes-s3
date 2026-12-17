@@ -206,7 +206,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
                       + " S3-compatible service knows it: one that does not replaces the object.")
           Boolean onlyIfNew,
       @Field(
-              label = "Multipart from (MiB)",
+              label = "Multipart from (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "64",
               showWhen = "operation=" + PUT,
@@ -217,14 +217,14 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
                       + " in one part.")
           Integer multipartFromMib,
       @Field(
-              label = "Part size (MiB)",
+              label = "Part size (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "5",
               showWhen = "operation=" + PUT + "|" + GET,
               help =
-                  "The size of one part, from 5 to 256 MiB. Put: a part of a multipart upload, held in"
+                  "The size of one part, from 5 to 256 MB. Put: a part of a multipart upload, held in"
                       + " the server's working memory while it is sent (S3 takes at most 10,000"
-                      + " parts, so 5 MiB goes up to about 48 GiB). Get as a stream: how much of the"
+                      + " parts, so 5 MB goes up to about 48 GB). Get as a stream: how much of the"
                       + " object is asked for at a time. A smaller part uses less working memory.")
           Integer partSizeMib,
       // ---- get
@@ -242,12 +242,12 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
                       + " Modcron message the stream starts from. An object that changes while it is read fails the stream.")
           String readAs,
       @Field(
-              label = "Largest object (MiB)",
+              label = "Largest object (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "8",
               showWhen = "operation=" + GET,
               help =
-                  "The largest object read into an attachment, from 1 to 512 MiB. It is held in the"
+                  "The largest object read into an attachment, from 1 to 512 MB. It is held in the"
                       + " server's working memory: a larger one is refused in words (read it as a"
                       + " stream instead). Not used when reading as a stream.")
           Integer largestMib,
@@ -290,7 +290,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
               help =
                   "The most objects listed, from 1 to 10,000. The pages of 1,000 are followed until this"
                       + " many or no more; 'truncated' says there were more. The list is held in the"
-                      + " server's working memory: one over about 4 MiB is refused in words, never cut.")
+                      + " server's working memory: one over about 4 MB is refused in words, never cut.")
           Integer mostObjects,
       // ---- copy
       @Field(
@@ -304,7 +304,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
               templates = true,
               showWhen = "operation=" + COPY,
               help =
-                  "The key of the object to copy (up to 5 GiB: S3's limit for a copy in one go)."
+                  "The key of the object to copy (up to 5 GB: S3's limit for a copy in one go)."
                       + " May use {{path}}.")
           String sourceKey,
       // ---- presign
@@ -572,7 +572,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
       }
     } else {
       if (size > S3Api.MAX_SINGLE_PUT) {
-        throw new NodeError("The object is " + Support.size(size) + ", over the 5 GiB S3 takes in one request: lower Multipart from");
+        throw new NodeError("The object is " + Support.size(size) + ", over the 5 GB S3 takes in one request: lower Multipart from");
       }
       S3Api.Body body =
           att == null

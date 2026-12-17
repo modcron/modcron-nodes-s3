@@ -24,18 +24,19 @@ Modcron alone, allowed only what the flows need. A new secret key is used from t
 goes to the *Result path* (`payload.s3`). Anything S3 refuses goes to the error output in its words ("S3 answered 403
 AccessDenied: Access Denied").
 
-- **put**: an attachment or a text. A larger attachment than *Multipart from* (64 MiB) goes up in parts. *Only if new*
+- **put**: an attachment or a text. A larger attachment than *Multipart from* (64 MB) goes up in parts. *Only if new*
   refuses to replace. A **stream** reaching the `body` input is put as the object named by *Key* (`{{path}}` reads the
-  Modcron message the stream started from), in parts of *Part size* (5 MiB, up to 256): a file of any size goes through
+  Modcron message the stream started from), in parts of *Part size* (5 MB, up to 256): a file of any size goes through
   the smallest server, holding one part at a time. A stream that fails leaves no object.
 - **get**: into an attachment (up to *Largest object*), or **as a stream** on the `stream` output, in ranged reads
   pinned to the object's ETag (an object that changes while it is read fails the stream in words).
 - **list**: under a prefix, with a delimiter, following the pages of 1,000 up to *Most objects* (10,000), refused in
-  words if over about 4 MiB, never cut. `nextAfter` says where to carry on.
-- **head**, **copy** (inside the service, up to 5 GiB), **presigned URL** (GET or PUT, up to 7 days).
+  words if over about 4 MB, never cut. `nextAfter` says where to carry on.
+- **head**, **copy** (inside the service, up to 5 GB), **presigned URL** (GET or PUT, up to 7 days).
 - **Never resent:** a put or copy that may have reached S3 is not sent again; the error says it may or may not have been
   stored. "Slow down" and 429 mean S3 did nothing and are waited out. A part of a multipart upload is tried again on
   its own. See [ADR 1](docs/adr/0001-a-put-is-never-sent-again-but-a-part-is.md).
+- **Sizes** are in MB, 1,048,576 bytes as everywhere in Modcron; below 1 MB in KB, below 1 KB in exact bytes.
 - **Simulate** changes nothing: put, delete and copy say what they would do; get reads the details and the first
   200 bytes; list reads one page of 5.
 

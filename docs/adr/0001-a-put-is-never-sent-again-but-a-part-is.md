@@ -18,7 +18,7 @@ upload is different: the same part number with the same bytes is the same part, 
   happened is left alone, since the object may be whole.
 
 Rejected: sending every PUT again after a lost answer (a second put can undo a newer one); sending nothing again,
-parts included (a 5 GiB upload would fail for one lost answer).
+parts included (a 5 GB upload would fail for one lost answer).
 
 ## Consequences
 A lost answer to a single put leaves the person to check (head object) before putting again. The tests drop the

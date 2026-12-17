@@ -151,7 +151,7 @@ class MinioTest {
     minio.put(bucket, "big", bytes(2 * 1024 * 1024, 3));
     try (NodeHarness h = node(bucket, Map.of("operation", "get object", "key", "big", "largestMib", 1)).start()) {
       h.send("{}");
-      assertThat(h.nextError().error().what()).contains("is larger than Largest object (1 MiB)").contains("read it as a stream");
+      assertThat(h.nextError().error().what()).contains("is larger than Largest object (1 MB)").contains("read it as a stream");
     }
   }
 

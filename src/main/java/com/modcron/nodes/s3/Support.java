@@ -109,12 +109,15 @@ final class Support {
     return n + " " + one + (n == 1 ? "" : "s");
   }
 
-  /** Bytes in words, such as "512 bytes", "8 MiB" or "1.5 GiB". */
+  /**
+   * Bytes in words, such as "512 bytes", "8 MB" or "1.5 GB": exact bytes below 1 KB, then KB, MB,
+   * GB or TB of 1,024 of the one before (1 MB is 1,048,576 bytes, as everywhere in Modcron).
+   */
   static String size(long bytes) {
     if (bytes < 1024) {
       return bytes + (bytes == 1 ? " byte" : " bytes");
     }
-    String[] units = {"KiB", "MiB", "GiB", "TiB"};
+    String[] units = {"KB", "MB", "GB", "TB"};
     double v = bytes;
     int u = -1;
     while (v >= 1024 && u < units.length - 1) {

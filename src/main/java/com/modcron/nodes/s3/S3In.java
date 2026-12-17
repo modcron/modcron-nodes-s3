@@ -148,12 +148,12 @@ public class S3In extends PollingTrigger<S3In.Config> {
                       + " (notDownloaded says why).")
           Boolean download,
       @Field(
-              label = "Largest object (MiB)",
+              label = "Largest object (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "8",
               showWhen = "download=true",
               help =
-                  "The largest object downloaded, from 1 to 512 MiB; it is held in the server's working"
+                  "The largest object downloaded, from 1 to 512 MB; it is held in the server's working"
                       + " memory while the Modcron message is sent.")
           Integer largestMib,
       @Field(
@@ -193,7 +193,7 @@ public class S3In extends PollingTrigger<S3In.Config> {
     }
     Integer mib = c.largestMib();
     if (Boolean.TRUE.equals(c.download()) && mib != null && (mib < 1 || mib > 512)) {
-      problems.add(Problem.error("largestMib", "From 1 to 512 MiB."));
+      problems.add(Problem.error("largestMib", "From 1 to 512 MB."));
     }
     if (!Support.blank(c.bucket())) {
       try {

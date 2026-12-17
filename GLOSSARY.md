@@ -24,7 +24,7 @@ arrived. _Avoid_: chunked upload, resumable upload.
 **Object** — The content stored under a key in a bucket, with its size, content type, ETag, modified time and
 metadata. _Avoid_: file, blob.
 
-**Part** — One numbered piece of a multipart upload (5 MiB to 5 GiB, but the last), also the piece a get as a stream asks
+**Part** — One numbered piece of a multipart upload (5 MB to 5 GB, but the last), also the piece a get as a stream asks
 for at a time. At most 10,000 to an object. Held in working memory only while it is read and sent. _Avoid_: chunk,
 block.
 

@@ -43,7 +43,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "s3-in",
     name = "S3 In",
-    category = "s3",
+    category = "files",
     icon = "bucket",
     takesOutsideInput = true,
     description =

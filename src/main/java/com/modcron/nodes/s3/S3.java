@@ -51,7 +51,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "s3",
     name = "S3",
-    category = "s3",
+    category = "files",
     icon = "bucket",
     simulateSafe = true,
     streamInputs = {"body"},

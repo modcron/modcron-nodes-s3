@@ -34,7 +34,7 @@ class CatalogueTest {
     List<NodeTypeInfo> types = load();
     assertThat(types).extracting(NodeTypeInfo::id).containsExactlyInAnyOrder("s3", "s3-in");
     for (NodeTypeInfo t : types) {
-      assertThat(t.category()).as(t.id()).isEqualTo("s3");
+      assertThat(t.category()).as(t.id()).isEqualTo("files");
       assertThat(t.description()).as(t.id()).contains("Not yet tried against a real Amazon S3");
       var storage = t.fields().stream().filter(f -> f.name().equals("storage")).findFirst().orElseThrow();
       assertThat(storage.kind()).isEqualTo("service");

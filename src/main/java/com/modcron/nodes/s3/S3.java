@@ -98,6 +98,9 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
 
   static final int MAX_PART_MIB = 256;
 
+  /** The most Largest object takes, in MB. */
+  static final int MAX_LARGEST_MIB = 512;
+
   /** What a list holds in working memory at most, counted in characters of its JSON. */
   static final long LIST_CHARS = 4L * 1024 * 1024;
 
@@ -222,10 +225,11 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
               defaultValue = "5",
               showWhen = "operation=" + PUT + "|" + GET,
               help =
-                  "The size of one part, from 5 to 256 MB. Put: a part of a multipart upload, held in"
-                      + " the server's working memory while it is sent (S3 takes at most 10,000"
-                      + " parts, so 5 MB goes up to about 48 GB). Get as a stream: how much of the"
-                      + " object is asked for at a time. A smaller part uses less working memory.")
+                  "The size of one part, from 5 to 256 MB, held once in the server's working memory."
+                      + " Put: a part of a multipart upload, held while it is sent (S3 takes at most"
+                      + " 10,000 parts, so 5 MB goes up to about 48 GB). Get as a stream: how much of the"
+                      + " object is asked for at a time, held while it is passed on. A smaller part uses"
+                      + " less working memory.")
           Integer partSizeMib,
       // ---- get
       @Field(
@@ -247,9 +251,12 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
               defaultValue = "8",
               showWhen = "operation=" + GET,
               help =
-                  "The largest object read into an attachment, from 1 to 512 MB. It is held in the"
-                      + " server's working memory: a larger one is refused in words (read it as a"
-                      + " stream instead). Not used when reading as a stream.")
+                  "The largest object read into an attachment, from 1 to 512 MB: a larger one is"
+                      + " refused in words (read it as a stream instead). The object is read straight"
+                      + " into its attachment and held once, in the server's working memory: about 16 MB"
+                      + " on a 128 MB server, more for one read while nothing else holds any. An object the"
+                      + " server cannot hold or pass on now is refused in words. Not used when reading as"
+                      + " a stream.")
           Integer largestMib,
       @Field(
               label = "Attachment name",
@@ -422,7 +429,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
       range(c.partSizeMib(), 5, MAX_PART_MIB, "partSizeMib", "Part size", problems);
     }
     if (op.equals(GET)) {
-      range(c.largestMib(), 1, 512, "largestMib", "Largest object", problems);
+      range(c.largestMib(), 1, MAX_LARGEST_MIB, "largestMib", "Largest object", problems);
     }
     if (op.equals(LIST)) {
       range(c.mostObjects(), 1, MOST_OBJECTS, "mostObjects", "Most objects", problems);

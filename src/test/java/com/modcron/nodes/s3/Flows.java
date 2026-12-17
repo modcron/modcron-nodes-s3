@@ -160,7 +160,22 @@ final class Flows implements AutoCloseable {
   final List<StreamConnection> pipes = new ArrayList<>();
   final TestServices services = new TestServices();
 
-  /** @param workBytes the working memory the nodes may reserve, or 0 for the engine's own */
+  /**
+   * An engine with the memory a server has at this JVM's heap: its working memory, what a
+   * reservation given alone must leave the collector, the inboxes and the context, all from the
+   * server's own shares ({@code HeapShares}).
+   */
+  static Flows asServer(Class<?>... more) {
+    return new Flows(-1, more);
+  }
+
+  /** The working memory the nodes may reserve, as the engine was given it (0: none counted). */
+  final long workBytes;
+
+  /**
+   * @param workBytes the working memory the nodes may reserve, 0 for the engine's own, or -1 for
+   *     a server's shares at this heap ({@link #asServer})
+   */
   Flows(long workBytes, Class<?>... more) {
     GOT.clear();
     GENERATED.clear();
@@ -169,10 +184,23 @@ final class Flows implements AutoCloseable {
     List<Class<?>> types = new ArrayList<>(List.of(Fire.class, Gen.class, Drain.class, Sink.class, S3.class, S3In.class, S3Storage.class));
     types.addAll(List.of(more));
     var b = Engine.builder().classPathNodeTypes(false).nodeTypes(types.toArray(Class<?>[]::new)).serviceCredentials(services.credentials());
-    if (workBytes > 0) {
+    if (workBytes < 0) {
+      // the shares a server works out for this heap, as it asks the JVM for it
+      com.modcron.engine.HeapShares shares =
+          com.modcron.engine.HeapShares.of(
+              Runtime.getRuntime().maxMemory(),
+              com.modcron.engine.HeapShares.askedHeap(),
+              types.size(),
+              0,
+              0,
+              false,
+              Map.of());
+      b = shares.applyTo(b, null);
+    } else if (workBytes > 0) {
       long headroom = Math.max(32L << 20, Runtime.getRuntime().maxMemory() / 4);
       b = b.workBytes(workBytes, headroom - workBytes);
     }
+    this.workBytes = b.workBytes();
     engine = b.build();
     engine.start();
   }

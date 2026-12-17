@@ -185,6 +185,33 @@ final class TestMinio implements AutoCloseable {
     }
   }
 
+  /**
+   * Puts a file as an object, read from the disk as it is sent (never held whole: a small-heap test
+   * stores objects as large as its heap allows a node to read).
+   */
+  void putFile(String bucket, String key, Path file) throws Exception {
+    String path = "/" + bucket + "/" + SigV4.encode(key, true);
+    Instant at = Instant.now();
+    String hash = "UNSIGNED-PAYLOAD";
+    Map<String, String> h = new LinkedHashMap<>();
+    h.put("host", "127.0.0.1:" + port);
+    h.put("x-amz-content-sha256", hash);
+    h.put("x-amz-date", SigV4.STAMP.format(at));
+    SigV4.Signed s =
+        SigV4.sign("PUT", path, "", h, hash, new SigV4.Credentials(ACCESS, SECRET, null), "us-east-1", "s3", at);
+    HttpRequest r =
+        HttpRequest.newBuilder(URI.create(endpoint() + path))
+            .PUT(HttpRequest.BodyPublishers.ofFile(file))
+            .header("x-amz-content-sha256", hash)
+            .header("x-amz-date", SigV4.STAMP.format(at))
+            .header("Authorization", s.authorization())
+            .build();
+    HttpResponse<String> a = http.send(r, HttpResponse.BodyHandlers.ofString());
+    if (a.statusCode() != 200) {
+      throw new AssertionError("PUT " + key + ": " + a.statusCode() + " " + a.body());
+    }
+  }
+
   /** The object's bytes, or null if there is none. */
   byte[] get(String bucket, String key) throws Exception {
     HttpResponse<byte[]> r = raw("GET", "/" + bucket + "/" + SigV4.encode(key, true), "", new byte[0]);

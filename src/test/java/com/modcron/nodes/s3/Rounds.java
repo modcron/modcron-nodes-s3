@@ -32,6 +32,7 @@ final class Rounds {
   static NodeHarness started(NodeHarness.Builder b) {
     long before = PollingTrigger.roundsEnded();
     NodeHarness h = b.start();
+    h.advance(Duration.ZERO); // the poll at start is a tick of the engine's schedule
     long end = System.nanoTime() + Duration.ofSeconds(20).toNanos();
     while (PollingTrigger.roundsEnded() <= before || !PollingTrigger.noRoundUnderWay()) {
       if (System.nanoTime() > end) {

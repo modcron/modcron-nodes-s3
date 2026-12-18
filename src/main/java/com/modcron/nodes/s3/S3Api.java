@@ -98,10 +98,12 @@ final class S3Api implements AutoCloseable {
     String access = settings.accessKey() == null ? "" : settings.accessKey().strip();
     String secret = settings.secretKey() == null ? "" : settings.secretKey().strip();
     if (access.isEmpty()) {
-      throw new NodeError("The S3 storage service '" + serviceName + "' has no access key");
+      throw new com.modcron.kit.NotSetUp(
+          "S3 is not set up yet: the storage service '" + serviceName + "' needs its access key.");
     }
     if (secret.isEmpty()) {
-      throw new NodeError("The S3 storage service '" + serviceName + "' has no secret key");
+      throw new com.modcron.kit.NotSetUp(
+          "S3 is not set up yet: the storage service '" + serviceName + "' needs its secret key.");
     }
     for (String v : List.of(access, secret)) {
       if (v.chars().anyMatch(c -> c <= ' ' || c == 127)) {

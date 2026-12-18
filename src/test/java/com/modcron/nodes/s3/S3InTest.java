@@ -60,6 +60,38 @@ class S3InTest {
     return h.received("out").stream().map(m -> m.payload().path("key").asString()).toList();
   }
 
+  @Test
+  void aServiceWithNoSecretKeyYetIsNotSetUpYetInTheStatusNotAnAlarm() {
+    var b =
+        NodeHarness.of(TestIn.class)
+            .config(Map.of("storage", "store", "bucket", "bkt"))
+            .service("store", new S3Storage(fake.base(), "us-east-1", "AKTEST", "", null, "path-style", null, true));
+    try (NodeHarness h = Rounds.started(b)) {
+      poll(h);
+      assertThat(h.report().statusText())
+          .isEqualTo("S3 is not set up yet: the storage service 'store' needs its secret key.");
+      assertThat(h.alarm()).isNull();
+      assertThat(h.report().crashes()).isZero();
+      assertThat(h.log()).noneMatch(l -> l.contains("Exception") || l.contains("NodeError"));
+    }
+  }
+
+  @Test
+  void theS3NodeSaysTheSameInTheMessagesErrorWhenAKeyIsMissing() {
+    for (String[] keys : new String[][] {{"AKTEST", ""}}) { // an empty access key stops at the draft check
+      String missing = "secret";
+      var b =
+          NodeHarness.of(S3.class)
+              .config(Map.of("storage", "store", "bucket", "bkt", "operation", "get object", "key", "k"))
+              .service("store", new S3Storage(fake.base(), "us-east-1", keys[0], keys[1], null, "path-style", null, true));
+      try (NodeHarness h = b.start()) {
+        h.send("{}");
+        assertThat(h.nextError().error().what())
+            .isEqualTo("S3 is not set up yet: the storage service 'store' needs its " + missing + " key.");
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- by modified time
 
   @Test

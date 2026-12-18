@@ -22,7 +22,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- The Modcron build (Maven version) whose Node API the plugins compile against; the server provides it
          and Jackson at run time. The plugin needs Node API 0.6 or newer (streams). -->
-    <modcron.node-api.version>0.7.0</modcron.node-api.version>
+    <modcron.node-api.version>0.10.0</modcron.node-api.version>
     <!-- The Modcron build whose engine and test harness the tests run on (not the Node API). -->
     <modcron.version>0.3.0-SNAPSHOT</modcron.version>
     <!-- The plugin kit, shaded into each plugin jar and relocated under the plugin's own package. -->

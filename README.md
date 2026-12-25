@@ -30,8 +30,8 @@ AccessDenied: Access Denied").
   the smallest server, holding one part at a time. A stream that fails leaves no object.
 - **get**: into an attachment (up to *Largest object*, 8 MB, at most 512), or **as a stream** on the `stream` output,
   in ranged reads of *Part size* pinned to the object's ETag (an object that changes while it is read fails the stream
-  in words). An object, or a part, is read straight into one array and held once in working memory (about 16 MB on a
-  128 MB server, more for one read while nothing else holds any); one the server cannot hold or pass on now is
+  in words). An object, or a part, is read straight into one array and held once in working memory (a server with little
+  memory gives one read a small share, more while nothing else holds any); one the server cannot hold or pass on now is
   refused in words.
 - **list**: under a prefix, with a delimiter, following the pages of 1,000 up to *Most objects* (10,000), refused in
   words if over about 4 MB, never cut. `nextAfter` says where to carry on.

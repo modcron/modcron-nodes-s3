@@ -253,8 +253,8 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
               help =
                   "The largest object read into an attachment, from 1 to 512 MB: a larger one is"
                       + " refused in words (read it as a stream instead). The object is read straight"
-                      + " into its attachment and held once, in the server's working memory: about 16 MB"
-                      + " on a 128 MB server, more for one read while nothing else holds any. An object the"
+                      + " into its attachment and held once, in the server's working memory: a server with"
+                      + " little memory gives one read a small share, more while nothing else holds any. An object the"
                       + " server cannot hold or pass on now is refused in words. Not used when reading as"
                       + " a stream.")
           Integer largestMib,

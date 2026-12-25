@@ -133,13 +133,16 @@ class NeverResendTest {
 
   @Test
   void anAnswerToAPutThatCannotBeReadSaysTheObjectMayHaveBeenStored() throws Exception {
-    // an answer over the client's cap, read after the request was sent
-    fake.on("PUT", "/bkt/k", s -> Answer.generated("<x>", 11L * MIB, "</x>").withLength());
-    try (NodeHarness h = node(Map.of("operation", "put object", "key", "k", "text", "hello")).start()) {
+    // an answer cut off after its first bytes: the request was sent, its answer could not be read
+    try (CutOff cut = CutOff.start();
+        NodeHarness h = NodeHarness.of(S3.class)
+            .config(Map.of("storage", "store", "bucket", "bkt", "operation", "put object", "key", "k", "text", "hello"))
+            .service("store", new S3Storage(cut.base(), "us-east-1", "AKTEST", "secret-key-for-test", null, "path-style", null, true))
+            .start()) {
       h.send("{}");
       assertThat(h.nextError().error().what()).contains("may or may not have been stored").doesNotContain("try again");
+      assertThat(cut.requests()).isEqualTo(1);
     }
-    assertThat(asked("PUT")).hasSize(1);
   }
 
   @Test

@@ -4,6 +4,7 @@ package com.modcron.nodes.s3;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.modcron.kit.testing.SmallHeap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -22,6 +23,22 @@ class LargestReadTest {
   static final int[] OBJECT_MB = {8, 24};
 
   @Test
+  void twoReadsAtOnceWithTheLargestSettingsEndInTheObjectOrInWordsOn512Mb() throws Exception {
+    TestMinio.requireBinary();
+    for (int mb : OBJECT_MB) {
+      for (int run = 1; run <= 5; run++) {
+        SmallHeap.Result r =
+            Heap512.run(600, TwoReadsAtTheLargest.class, Integer.toString(mb));
+        System.out.println(mb + " MB, run " + run + " of 5:\n" + r.output());
+        assertThat(r.outOfMemory()).as(mb + " MB, run " + run + ": " + r.output()).isFalse();
+        assertThat(r.exitCode()).as(mb + " MB, run " + run + ": " + r.output()).isZero();
+      }
+    }
+  }
+
+  /** The smaller-server case: best effort. */
+  @Tag("below-floor")
+  @Test
   void twoReadsAtOnceWithTheLargestSettingsEndInTheObjectOrInWordsOnA128MbHeap() throws Exception {
     TestMinio.requireBinary();
     for (int mb : OBJECT_MB) {
@@ -35,6 +52,19 @@ class LargestReadTest {
     }
   }
 
+  @Test
+  void oneReadOfAnObjectAsLargeAsTheWorkingMemoryEndsInTheObjectOrInWordsOn512Mb() throws Exception {
+    TestMinio.requireBinary();
+    for (int run = 1; run <= 5; run++) {
+      SmallHeap.Result r = Heap512.run(600, TwoReadsAtTheLargest.class, "share", "one");
+      System.out.println("One object of the working memory, run " + run + " of 5:\n" + r.output());
+      assertThat(r.outOfMemory()).as("run " + run + ": " + r.output()).isFalse();
+      assertThat(r.exitCode()).as("run " + run + ": " + r.output()).isZero();
+    }
+  }
+
+  /** The smaller-server case: best effort. */
+  @Tag("below-floor")
   @Test
   void oneReadOfAnObjectAsLargeAsTheWorkingMemoryEndsInTheObjectOrInWordsOnA128MbHeap() throws Exception {
     TestMinio.requireBinary();

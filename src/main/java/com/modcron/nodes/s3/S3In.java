@@ -258,7 +258,7 @@ public class S3In extends PollingTrigger<S3In.Config> {
   }
 
   /** A sent object remembered in the window: a hash of its key and ETag (its time is kept beside it). */
-  private static String mark(S3Api.Entry e, long millis) {
+  private static String mark(S3Api.Entry e) {
     return SigV4.Hex.of(SigV4.sha256((e.key() + "\0" + e.etag()).getBytes(java.nio.charset.StandardCharsets.UTF_8))).substring(0, 12);
   }
 
@@ -413,14 +413,14 @@ public class S3In extends PollingTrigger<S3In.Config> {
           long t = millisOf(e);
           newest = Math.max(newest, t);
           if (fromNow) {
-            existing.put(mark(e, t), t); // remembered below if within the window of the newest
+            existing.put(mark(e), t); // remembered below if within the window of the newest
             if (existing.size() > 2 * MAX_SEEN) {
               long cutoff = newest - window;
               existing.values().removeIf(x -> x < cutoff);
             }
             continue;
           }
-          if (t < from || seen.containsKey(mark(e, t))) {
+          if (t < from || seen.containsKey(mark(e))) {
             continue;
           }
           Found f = new Found(e, t);
@@ -455,7 +455,7 @@ public class S3In extends PollingTrigger<S3In.Config> {
     long newMark = mark;
     for (Found f : batch) {
       newMark = Math.max(newMark, f.millis());
-      seen.put(mark(f.e(), f.millis()), f.millis());
+      seen.put(mark(f.e()), f.millis());
     }
     // forget what is older than the window
     long keepFrom = newMark - window;

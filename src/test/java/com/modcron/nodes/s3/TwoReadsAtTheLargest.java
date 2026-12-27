@@ -96,7 +96,7 @@ public final class TwoReadsAtTheLargest {
       f.deploy();
       f.fire("fire", "{}");
       for (String n : names) {
-        Flows.Got g = ended(f, List.of("got-" + n, "err-" + n));
+        Flows.Got g = ended(List.of("got-" + n, "err-" + n));
         boolean whole = g.error() == null && g.attachments().getOrDefault(n, -1L) == size;
         boolean words = g.error() != null && !g.error().isBlank();
         System.out.println(
@@ -124,7 +124,7 @@ public final class TwoReadsAtTheLargest {
       f.deploy();
       f.fire("fire", "{}");
       for (String n : names) {
-        Flows.Got g = ended(f, List.of("drained-" + n, "derr-" + n, "gerr-" + n));
+        Flows.Got g = ended(List.of("drained-" + n, "derr-" + n, "gerr-" + n));
         boolean whole =
             g.error() == null
                 && g.payload().path("bytes").asLong() == size
@@ -139,7 +139,7 @@ public final class TwoReadsAtTheLargest {
   }
 
   /** The first message that reached one of these sinks, waited for at most five minutes. */
-  private static Flows.Got ended(Flows f, List<String> sinks) throws InterruptedException {
+  private static Flows.Got ended(List<String> sinks) throws InterruptedException {
     long end = System.nanoTime() + Duration.ofMinutes(5).toNanos();
     while (System.nanoTime() < end) {
       for (Flows.Got g : Flows.GOT) {

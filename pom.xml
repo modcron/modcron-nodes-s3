@@ -29,7 +29,7 @@
     <kit.version>0.1.0-SNAPSHOT</kit.version>
     <jackson.version>3.3.1</jackson.version>
     <asm.version>9.11.1</asm.version>
-    <pmd.version>7.30.0</pmd.version>
+    <pmd.version>7.31.0</pmd.version>
   </properties>
 
   <dependencyManagement>

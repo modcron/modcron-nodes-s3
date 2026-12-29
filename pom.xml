@@ -27,7 +27,7 @@
     <modcron.version>0.3.0-SNAPSHOT</modcron.version>
     <!-- The plugin kit, shaded into each plugin jar and relocated under the plugin's own package. -->
     <kit.version>0.1.0-SNAPSHOT</kit.version>
-    <jackson.version>3.3.0</jackson.version>
+    <jackson.version>3.3.1</jackson.version>
     <asm.version>9.11.1</asm.version>
     <pmd.version>7.30.0</pmd.version>
   </properties>

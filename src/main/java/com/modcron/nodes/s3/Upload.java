@@ -6,6 +6,7 @@ import com.modcron.node.MemoryLease;
 import com.modcron.node.NodeError;
 import com.modcron.node.NodeMemory;
 import com.modcron.node.Overloaded;
+import com.modcron.node.WaitCancelled;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PushbackInputStream;
@@ -28,6 +29,9 @@ import java.util.Map;
  */
 final class Upload {
   private Upload() {}
+
+  /** How long a node that is being stopped waits for its upload to be given up. */
+  private static final Duration WHILE_STOPPING = Duration.ofSeconds(5);
 
   /** What an upload made. */
   record Result(long size, int parts, String etag, String versionId) {}
@@ -173,7 +177,7 @@ final class Upload {
       // service may have made the object. Any other failure gives the upload up.
       boolean unknown = completing && e instanceof S3Api.Unsure;
       if (!unknown) {
-        giveUp(api, bucket, key, id);
+        giveUp(api, bucket, key, id, Duration.ofSeconds(60));
         log.info(
             "The multipart upload of '"
                 + Support.cut(key, 80)
@@ -184,6 +188,13 @@ final class Upload {
                 + ") and was given up at the service");
       }
       throw e;
+    } catch (WaitCancelled e) {
+      // The node is stopped or changed, and no request that ends the upload is under way: only a
+      // refused one is waited for and tried again. So no object comes of this upload any more, and
+      // its parts would stay at the service for nothing. A message that is handled again makes an
+      // upload of its own.
+      giveUp(api, bucket, key, id, WHILE_STOPPING);
+      throw e;
     } finally {
       lease.close();
     }
@@ -193,11 +204,11 @@ final class Upload {
    * Gives the upload up from a thread of its own: a stream that failed has usually interrupted the
    * thread that reads it, and a call made on an interrupted thread is ended at once.
    */
-  private static void giveUp(S3Api api, String bucket, String key, String id) {
+  private static void giveUp(S3Api api, String bucket, String key, String id, Duration most) {
     boolean interrupted = Thread.interrupted();
     Thread t = Thread.ofVirtual().start(() -> api.abort(bucket, key, id));
     try {
-      t.join(Duration.ofSeconds(60));
+      t.join(most);
     } catch (InterruptedException e) {
       interrupted = true;
     }

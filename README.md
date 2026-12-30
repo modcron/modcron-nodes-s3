@@ -39,6 +39,11 @@ AccessDenied: Access Denied").
 - **Never resent:** a put or copy that may have reached S3 is not sent again; the error says it may or may not have been
   stored. "Slow down" and 429 mean S3 did nothing and are waited out. A part of a multipart upload is tried again on
   its own. See [ADR 1](docs/adr/0001-a-put-is-never-sent-again-but-a-part-is.md).
+- **A stop in a multipart upload.** If the server is stopped, or a deploy or a plugin update changes the node, while it
+  waits to try a part again, the node gives that upload up at the service, so its parts are not kept there. When the
+  node starts again, it uploads the object from the beginning. If the stop falls in a request instead, and the upload
+  cannot end within the stop wait, the node gives it up too, but the message goes to the error output and the object is
+  not uploaded again.
 - **Sizes** are in MB, 1,048,576 bytes as everywhere in Modcron; below 1 MB in KB, below 1 KB in exact bytes.
 - **Simulate** changes nothing: put, delete and copy say what they would do; get reads the details and the first
   200 bytes; list reads one page of 5.

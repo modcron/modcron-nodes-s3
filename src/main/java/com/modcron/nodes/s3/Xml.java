@@ -31,10 +31,19 @@ final class Xml {
         : S3Api.SERVICE + " answered with something that is not " + wanted + " (it begins with <" + Support.cut(root, 40) + ">)";
   }
 
-  /** Null if the answer's root element is {@code root}; else the words for what came instead. */
+  /** Null if the answer is blank or its root element is {@code root}; else the words for what came instead. */
   static String refusal(String xml, String root, String wanted) {
+    // a long copy or end of an upload may send white space first to keep the connection open, and a
+    // reader fails on anything before the XML declaration: the write it confirms was made
+    int from = 0;
+    while (from < xml.length() && (Character.isWhitespace(xml.charAt(from)) || xml.charAt(from) == '\uFEFF')) {
+      from++;
+    }
+    if (from == xml.length()) {
+      return null; // no body at all: some S3-compatible services confirm a write so
+    }
     try {
-      XMLStreamReader r = factory().createXMLStreamReader(new StringReader(xml));
+      XMLStreamReader r = factory().createXMLStreamReader(new StringReader(xml.substring(from)));
       while (r.hasNext()) {
         if (r.next() == XMLStreamConstants.START_ELEMENT) {
           return r.getLocalName().equals(root) ? null : unexpected(r.getLocalName(), wanted);

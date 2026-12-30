@@ -286,6 +286,41 @@ class S3InTest {
     }
   }
 
+  private NodeHarness copyAnswered(String body) throws Exception {
+    fake.on("PUT", "/bkt/to", s -> FakeService.Answer.status(200, body));
+    NodeHarness h =
+        NodeHarness.of(S3.class)
+            .config(Map.of("storage", "store", "bucket", "bkt", "operation", "copy object", "key", "to", "sourceKey", "from"))
+            .service("store", new S3Storage(fake.base(), "us-east-1", "AKTEST", "secret-key-for-test", null, "path-style", null, true))
+            .start();
+    h.send("{}");
+    return h;
+  }
+
+  // guards a copy that was made, reported as unsure for the white space that kept its connection open
+  @Test
+  void whiteSpaceBeforeTheResultOfACopyIsStillACopy() throws Exception {
+    try (NodeHarness h =
+        copyAnswered("\uFEFF \r\n \n<?xml version=\"1.0\"?>\n \n<CopyObjectResult><ETag>&quot;e1&quot;</ETag></CopyObjectResult>")) {
+      assertThat(h.next("out").payload().path("s3").path("etag").asString()).isEqualTo("e1");
+    }
+  }
+
+  // guards a service that answers a copy with no body: it worked before and must go on working
+  @Test
+  void anEmptyAnswerToACopyIsStillACopy() throws Exception {
+    try (NodeHarness h = copyAnswered("")) {
+      assertThat(h.next("out").payload().path("s3").path("key").asString()).isEqualTo("to");
+    }
+  }
+
+  @Test
+  void plainTextInPlaceOfTheResultOfACopyIsNotReportedAsCopied() throws Exception {
+    try (NodeHarness h = copyAnswered("OK")) {
+      assertThat(h.nextError().error().what()).contains("something that is not the result of a copy").contains("may or may not have been copied");
+    }
+  }
+
   @Test
   void nothingThatIsThereAlreadyIsSentAndWhatComesIsSentOnce() {
     feed.add("a", T + 1000).add("b", T + 2000).add("c", T + 3000);

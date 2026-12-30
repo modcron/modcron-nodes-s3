@@ -236,6 +236,36 @@ class NeverResendTest {
   }
 
   @Test
+  void whiteSpaceBeforeTheResultOfAnUploadIsStillAnUpload() throws Exception {
+    multipart(
+        s -> Answer.status(200, "").header("ETag", "\"e\""),
+        s -> Answer.status(200, " \r\n \n" + XML + "\n<CompleteMultipartUploadResult><ETag>&quot;final-3&quot;</ETag></CompleteMultipartUploadResult>"));
+    try (NodeHarness h = node(bigConfig()).start()) {
+      sendBig(h, 11 * MIB);
+      assertThat(h.next("out").payload().path("s3").path("etag").asString()).isEqualTo("final-3");
+    }
+  }
+
+  @Test
+  void anEmptyAnswerAtTheEndOfAnUploadIsStillAnUpload() throws Exception {
+    multipart(s -> Answer.status(200, "").header("ETag", "\"e\""), s -> Answer.status(200, ""));
+    try (NodeHarness h = node(bigConfig()).start()) {
+      sendBig(h, 11 * MIB);
+      assertThat(h.next("out").payload().path("s3").path("parts").asInt()).isEqualTo(3);
+    }
+  }
+
+  @Test
+  void plainTextAtTheEndOfAnUploadIsNotReportedAsMade() throws Exception {
+    multipart(s -> Answer.status(200, "").header("ETag", "\"e\""), s -> Answer.status(200, "OK"));
+    try (NodeHarness h = node(bigConfig()).start()) {
+      sendBig(h, 11 * MIB);
+      assertThat(h.nextError().error().what()).contains("something that is not the result of a multipart upload").contains("may or may not have been completed");
+    }
+    assertThat(asked("DELETE")).isEmpty();
+  }
+
+  @Test
   void aPartTheServiceRefusesGivesTheUploadUpSoItsPartsAreNotKept() throws Exception {
     multipart(
         s -> s.q("partNumber").equals("2")

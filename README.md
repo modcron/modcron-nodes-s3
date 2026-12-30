@@ -55,9 +55,9 @@ gone. That holds when S3 cannot be reached, throttles or answers with a server e
 a wrong or expired key, a permission, the server's clock, a bucket that is not there.
 Only a refused key that the service answers with 401 can end the polling (Amazon S3 itself answers 403), and only with a
 check interval under 150 seconds: *S3 In* tries 5 times, spread over 16 check intervals and about 5 and a half minutes
-(21 and a half minutes at 60 seconds), then stops and its alarm stays. Correct the access key under **Settings › Services**
-and it goes on by itself, with no reset; if the key was right all along, reset the node. At 150 seconds or more it never
-stops.
+(about 21 minutes at 60 seconds), then ends its polling and its alarm stays. Correct the access key under **Settings › Services**
+and it goes on by itself, with no reset; if the key was right all along, reset the node. At 150 seconds or more it does not end its
+polling at all.
 
 ## Not tried against the real providers
 The tests run against a real MinIO and stand-ins. Amazon S3, R2, B2 and Wasabi have not been tried; the help says so.

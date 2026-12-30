@@ -138,6 +138,8 @@ class S3InTest {
       assertThat(stillTrying(h))
           .contains("needs a change by an operator")
           .contains("key, its permissions and this server's clock");
+      // the engine cuts a long alarm at its end: what to check must come before the cut
+      assertThat(h.alarm().text().indexOf("server's clock")).isBetween(0, 180);
       mends(h);
     }
   }

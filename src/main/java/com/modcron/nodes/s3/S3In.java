@@ -65,7 +65,9 @@ import tools.jackson.databind.node.ObjectNode;
             + " raises the node's alarm and keeps trying, and goes on by itself once that is put"
             + " right. It waits longer after each failure, but no longer than the check interval or,"
             + " if more, 1 minute when S3 cannot be reached, 5 minutes when a change is needed and"
-            + " 15 minutes when S3 answers that it cannot serve now. Triggered by hand, it looks"
+            + " 15 minutes when S3 answers that it cannot serve now. Only a service that answers 401 (a"
+            + " refused sign-in; Amazon S3 itself answers 403) stops it, after 5 tries in a row: reset"
+            + " the node once the key is right. Triggered by hand, it looks"
             + " at once."
             + Help.NOT_TRIED)
 public class S3In extends PollingTrigger<S3In.Config> {

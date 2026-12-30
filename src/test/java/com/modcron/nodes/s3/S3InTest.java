@@ -174,6 +174,19 @@ class S3InTest {
     }
   }
 
+  // guards a key tried for ever against a service that refuses the sign-in itself
+  @Test
+  void aSignInRefusedWith401IsNotTriedAfterFiveTimes() {
+    fake.override("GET", "/bkt", s -> refusal(401, "Unauthorized", "Refused"));
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      for (int i = 0; i < 12; i++) {
+        Rounds.advance(h, java.time.Duration.ofMinutes(20));
+      }
+      assertThat(fake.seen("GET", "/bkt")).hasSize(5);
+      assertThat(h.alarm().text()).contains("Polling has stopped").contains("reset the node");
+    }
+  }
+
   @Test
   void aRequestTimeoutOfTheServiceIsAnOutageNotSomethingToChange() {
     feed.add("a", T + 1000);

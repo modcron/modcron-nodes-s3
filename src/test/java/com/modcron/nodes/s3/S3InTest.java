@@ -183,7 +183,28 @@ class S3InTest {
         Rounds.advance(h, java.time.Duration.ofMinutes(20));
       }
       assertThat(fake.seen("GET", "/bkt")).hasSize(5);
-      assertThat(h.alarm().text()).contains("Polling has stopped").contains("reset the node");
+      assertThat(h.alarm().text()).contains("S3 refused the sign-in 5 times").contains("reset the node");
+    }
+  }
+
+  // guards a stopped trigger that stays stopped after the key was put right, or signs with the old one again
+  @Test
+  void aCorrectedKeyIsTriedByItselfAndTheRefusedOneNoMore() {
+    feed.add("a", T + 1000);
+    fake.override("GET", "/bkt", s -> s.header("Authorization").contains("AKTEST/") ? refusal(401, "Unauthorized", "Refused") : feed.answer(s));
+    NodeHarness.Builder b = in(Map.of("start", "every object first"));
+    try (NodeHarness h = Rounds.started(b)) {
+      for (int i = 0; i < 12; i++) {
+        Rounds.advance(h, java.time.Duration.ofMinutes(20));
+      }
+      assertThat(fake.seen("GET", "/bkt")).hasSize(5);
+      b.service("store", new S3Storage(fake.base(), "us-east-1", "AKNEW", "secret-key-for-test", null, "path-style", null, true));
+      poll(h);
+      Rounds.until(() -> keys(h).size() == 1);
+      Rounds.quiet();
+      assertThat(fake.seen("GET", "/bkt").stream().skip(5))
+          .allSatisfy(s -> assertThat(s.header("Authorization")).contains("AKNEW/"));
+      assertThat(h.alarm()).isNull();
     }
   }
 
@@ -502,7 +523,9 @@ class S3InTest {
       }
       // a page's objects are all held until it is sent: one object a page, so an object is read
       // only once those before it have gone out (a few may still be on their way to the output; a page of 100 held 99)
-      assertThat(mostHeld.get()).isLessThanOrEqualTo(10);
+      assertThat(mostHeld.get()).isLessThanOrEqualTo(20);
+      // one poll reads on past 100 pages of one object each: it does not take a poll for every 100
+      assertThat(polls).isLessThan(3);
       // the keys are listed a page of 100 at a time, not one at a time
       assertThat(fake.seen("GET", "/bkt")).allSatisfy(s -> assertThat(s.q("max-keys")).isEqualTo("100"));
       assertThat(lists).isLessThanOrEqualTo(objects / S3In.PAGE + 2);

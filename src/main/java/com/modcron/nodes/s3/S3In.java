@@ -66,8 +66,12 @@ import tools.jackson.databind.node.ObjectNode;
             + " right. It waits longer after each failure, but no longer than the check interval or,"
             + " if more, 1 minute when S3 cannot be reached, 5 minutes when a change is needed and"
             + " 15 minutes when S3 answers that it cannot serve now. Only a refused key that the service"
-            + " answers with 401 ends the polling (Amazon S3 itself answers 403): after 5 tries in a row"
-            + " the node stops polling and its alarm stays; reset the node once the key is right. Triggered by hand, it looks"
+            + " answers with 401 can end the polling (Amazon S3 itself answers 403), and only with a"
+            + " check interval under 150 seconds: the trigger tries 5 times, spread over 16 check"
+            + " intervals and about 5 and a half minutes (21 and a half minutes at 60 seconds), then"
+            + " stops and its alarm stays. Correct the access key under Settings › Services and it goes"
+            + " on by itself, with no reset; if the key was right all along, reset the node. At 150"
+            + " seconds or more it never stops. Triggered by hand, it looks"
             + " at once."
             + Help.NOT_TRIED)
 public class S3In extends PollingTrigger<S3In.Config> {
@@ -225,6 +229,17 @@ public class S3In extends PollingTrigger<S3In.Config> {
   @Override
   protected String serviceName(Config c) {
     return S3Api.SERVICE;
+  }
+
+  /** The storage service as it is now, which is what the next poll signs in with. */
+  @Override
+  protected Record signsInWith(TriggerHost<Config> host) throws Exception {
+    return S3Api.settings(host, host.config().storage());
+  }
+
+  @Override
+  protected String credentialName(Config c) {
+    return "access key";
   }
 
   @Override

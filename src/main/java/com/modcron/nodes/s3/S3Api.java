@@ -296,6 +296,10 @@ final class S3Api implements AutoCloseable {
   /** The time limit of an object read, when a test sets one (null: the kit's default). */
   static volatile Duration readLimitForTests;
 
+  /** The most bytes of an ordinary answer. */
+  @SuppressWarnings("deprecation") // the kit's former default, which the released node had
+  private static final long ANSWER_CAP = KitHttp.DEFAULT_ANSWER_CAP;
+
   /** A client for one read of an object, whose answer may be as large as {@code cap}. */
   private KitHttp capped(String base, long cap) throws NodeError {
     KitHttp.Builder b;
@@ -338,6 +342,9 @@ final class S3Api implements AutoCloseable {
         .secret(credentials.secretKey())
         .secret(credentials.accessKey())
         .maxTries(once ? 1 : KitHttp.MAX_TRIES)
+        // an ordinary answer (a list, an error, an upload's receipt) stops here; the kit has no stop
+        // of its own, and objects are read through clients with their own cap
+        .answerCap(ANSWER_CAP)
         .errorWords(Words::of);
     if (credentials.sessionToken() != null && !credentials.sessionToken().isEmpty()) {
       b.secret(credentials.sessionToken());

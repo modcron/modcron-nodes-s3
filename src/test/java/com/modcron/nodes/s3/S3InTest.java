@@ -187,6 +187,26 @@ class S3InTest {
     }
   }
 
+  // guards a list answer with no stop of its own since the kit dropped its default one
+  @Test
+  void aListAnswerOverTenMegabytesIsRefusedInWords() {
+    feed.add("a", T + 1000);
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      fake.override(
+          "GET",
+          "/bkt",
+          s -> FakeService.Answer.status(
+                  200,
+                  "<?xml version=\"1.0\"?><ListBucketResult><!--"
+                      + "x".repeat(11 * 1024 * 1024)
+                      + "--><IsTruncated>false</IsTruncated></ListBucketResult>")
+              .header("Content-Type", "application/xml"));
+      poll(h);
+      assertThat(h.alarm()).isNotNull();
+      assertThat(h.alarm().text()).contains("10 MB");
+    }
+  }
+
   @Test
   void aRequestTimeoutOfTheServiceIsAnOutageNotSomethingToChange() {
     feed.add("a", T + 1000);

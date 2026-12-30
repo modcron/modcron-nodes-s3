@@ -207,6 +207,22 @@ class S3InTest {
     }
   }
 
+  // guards advice that sends people to a limit which, set high, can end a small server
+  @Test
+  void anObjectOverLargestObjectAdvisesAStreamAndNotAHigherLimit() {
+    fake.override("GET", "/bkt/big", s -> FakeService.Answer.status(200, "x".repeat(2 * 1024 * 1024)));
+    try (NodeHarness h =
+        NodeHarness.of(S3.class)
+            .config(Map.of("storage", "store", "bucket", "bkt", "key", "big", "largestMib", 1))
+            .service("store", new S3Storage(fake.base(), "us-east-1", "AKTEST", "secret-key-for-test", null, "path-style", null, true))
+            .start()) {
+      h.send("{}");
+      assertThat(h.nextError().error().what())
+          .contains("is larger than Largest object (1 MB)")
+          .endsWith("read it as a stream");
+    }
+  }
+
   @Test
   void aRequestTimeoutOfTheServiceIsAnOutageNotSomethingToChange() {
     feed.add("a", T + 1000);

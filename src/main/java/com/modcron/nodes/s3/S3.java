@@ -677,7 +677,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     } catch (CallFailed f) {
       if (f.kind() == CallFailed.Kind.TOO_LARGE) {
         throw new NodeError(
-            "The object '" + Support.cut(key, 80) + "' is larger than Largest object (" + Support.size(limit) + "), the most read into a Modcron message: read it as a stream, or raise the limit", f);
+            "The object '" + Support.cut(key, 80) + "' is larger than Largest object (" + Support.size(limit) + "), the most read into a Modcron message: read it as a stream", f);
       }
       throw f;
     }

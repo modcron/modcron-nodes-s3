@@ -287,7 +287,7 @@ class S3InTest {
   }
 
   private NodeHarness copyAnswered(String body) throws Exception {
-    fake.on("PUT", "/bkt/to", s -> FakeService.Answer.status(200, body));
+    fake.override("PUT", "/bkt/to", s -> FakeService.Answer.status(200, body));
     NodeHarness h =
         NodeHarness.of(S3.class)
             .config(Map.of("storage", "store", "bucket", "bkt", "operation", "copy object", "key", "to", "sourceKey", "from"))
@@ -309,8 +309,11 @@ class S3InTest {
   // guards a service that answers a copy with no body: it worked before and must go on working
   @Test
   void anEmptyAnswerToACopyIsStillACopy() throws Exception {
-    try (NodeHarness h = copyAnswered("")) {
-      assertThat(h.next("out").payload().path("s3").path("key").asString()).isEqualTo("to");
+    for (String blank : new String[] {"", " \r\n \n"}) {
+      fake.clearOverrides();
+      try (NodeHarness h = copyAnswered(blank)) {
+        assertThat(h.next("out").payload().path("s3").path("key").asString()).isEqualTo("to");
+      }
     }
   }
 

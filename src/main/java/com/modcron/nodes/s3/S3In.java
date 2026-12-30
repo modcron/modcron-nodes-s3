@@ -60,14 +60,14 @@ import tools.jackson.databind.node.ObjectNode;
             + " across a restart or an upgrade: the saved place moves on only after the Modcron"
             + " messages were sent. On its first start it sends nothing that is already there (or,"
             + " if asked, every object first). A trigger has no error output: when S3 cannot be"
-            + " reached, throttles or is in trouble, or when something needs a change (a wrong or"
+            + " reached, throttles or answers with a server error, or when something needs a change (a wrong or"
             + " expired key, a permission, this server's clock, a bucket that is not there), it"
             + " raises the node's alarm and keeps trying, and goes on by itself once that is put"
             + " right. It waits longer after each failure, but no longer than the check interval or,"
             + " if more, 1 minute when S3 cannot be reached, 5 minutes when a change is needed and"
-            + " 15 minutes when S3 answers that it cannot serve now. Only a service that answers 401 (a"
-            + " refused sign-in; Amazon S3 itself answers 403) stops it, after 5 tries in a row: reset"
-            + " the node once the key is right. Triggered by hand, it looks"
+            + " 15 minutes when S3 answers that it cannot serve now. Only a refused key that the service"
+            + " answers with 401 ends the polling (Amazon S3 itself answers 403): after 5 tries in a row"
+            + " the node stops polling and its alarm stays; reset the node once the key is right. Triggered by hand, it looks"
             + " at once."
             + Help.NOT_TRIED)
 public class S3In extends PollingTrigger<S3In.Config> {

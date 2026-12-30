@@ -53,8 +53,8 @@ also across a restart or an upgrade. See [ADR 2](docs/adr/0002-s3-in-looks-back-
 **Trouble.** S3 In raises the node's alarm, keeps trying, and goes on by itself once the cause is
 gone. That holds when S3 cannot be reached, throttles or answers with a server error, and when something needs a change:
 a wrong or expired key, a permission, the server's clock, a bucket that is not there.
-Only a service that answers 401, a refused sign-in, stops it, after 5 tries in a row (Amazon S3 itself answers 403);
-reset the node once the key is right.
+Only a refused key that the service answers with 401 ends the polling (Amazon S3 itself answers 403): after 5 tries in a
+row the node stops polling and its alarm stays; reset the node once the key is right.
 
 ## Not tried against the real providers
 The tests run against a real MinIO and stand-ins. Amazon S3, R2, B2 and Wasabi have not been tried; the help says so.

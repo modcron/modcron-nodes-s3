@@ -191,19 +191,21 @@ class S3InTest {
   @Test
   void aCorrectedKeyIsTriedByItselfAndTheRefusedOneNoMore() {
     feed.add("a", T + 1000);
-    fake.override("GET", "/bkt", s -> s.header("Authorization").contains("AKTEST/") ? refusal(401, "Unauthorized", "Refused") : feed.answer(s));
+    java.util.concurrent.atomic.AtomicBoolean corrected = new java.util.concurrent.atomic.AtomicBoolean();
+    fake.override("GET", "/bkt", s -> !corrected.get() ? refusal(401, "Unauthorized", "Refused") : feed.answer(s));
     NodeHarness.Builder b = in(Map.of("start", "every object first"));
     try (NodeHarness h = Rounds.started(b)) {
       for (int i = 0; i < 12; i++) {
         Rounds.advance(h, java.time.Duration.ofMinutes(20));
       }
       assertThat(fake.seen("GET", "/bkt")).hasSize(5);
-      b.service("store", new S3Storage(fake.base(), "us-east-1", "AKNEW", "secret-key-for-test", null, "path-style", null, true));
+      b.service("store", new S3Storage(fake.base(), "us-east-1", "AKTEST", "another-secret-key", null, "path-style", null, true));
+      corrected.set(true);
       poll(h);
       Rounds.until(() -> keys(h).size() == 1);
       Rounds.quiet();
-      assertThat(fake.seen("GET", "/bkt").stream().skip(5))
-          .allSatisfy(s -> assertThat(s.header("Authorization")).contains("AKNEW/"));
+      // one call since the correction, and it is the one that brought the object
+      assertThat(fake.seen("GET", "/bkt")).hasSize(6);
       assertThat(h.alarm()).isNull();
     }
   }

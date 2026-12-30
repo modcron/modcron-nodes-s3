@@ -220,6 +220,21 @@ class NeverResendTest {
     assertThat(asked("DELETE")).isEmpty();
   }
 
+  // guards an upload reported as made when a page answered its end
+  @Test
+  void aWebPageAtTheEndOfAnUploadIsNotReportedAsMade() throws Exception {
+    multipart(
+        s -> Answer.status(200, "").header("ETag", "\"e\""),
+        s -> Answer.status(200, "<html><body>Back soon</body></html>"));
+    try (NodeHarness h = node(bigConfig()).start()) {
+      sendBig(h, 11 * MIB);
+      assertThat(h.nextError().error().what())
+          .contains("answered with a web page, not the result of a multipart upload")
+          .contains("may or may not have been completed");
+    }
+    assertThat(asked("DELETE")).isEmpty();
+  }
+
   @Test
   void aPartTheServiceRefusesGivesTheUploadUpSoItsPartsAreNotKept() throws Exception {
     multipart(

@@ -233,6 +233,59 @@ class S3InTest {
     }
   }
 
+  // guards a maintenance page read as an empty bucket: no alarm, and a list of nothing to act on
+  private static final String PAGE_OF_A_SITE = "<!DOCTYPE html><html><body>Back soon</body></html>";
+
+  private static FakeService.Answer page(String body) {
+    return FakeService.Answer.status(200, body).header("Content-Type", "text/html");
+  }
+
+  @Test
+  void aWebPageInPlaceOfAListIsAFailedLookNotAnEmptyBucket() {
+    feed.add("a", T + 1000);
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      fake.override("GET", "/bkt", s -> page(PAGE_OF_A_SITE));
+      assertThat(stillTrying(h)).doesNotContain("needs a change by an operator").contains("answered with a web page, not a list");
+      mends(h);
+    }
+  }
+
+  @Test
+  void theListOfTheS3NodeRefusesWhatIsNotAList() {
+    String[][] cases = {
+      {PAGE_OF_A_SITE, "answered with a web page, not a list"},
+      {"<Maintenance/>", "something that is not a list (it begins with <Maintenance>)"},
+      {"<Error><Code>InternalError</Code><Message>try again</Message></Error>", "InternalError"}
+    };
+    for (String[] c : cases) {
+      fake.clearOverrides();
+      fake.override("GET", "/bkt", s -> page(c[0]));
+      try (NodeHarness h =
+          NodeHarness.of(S3.class)
+              .config(Map.of("storage", "store", "bucket", "bkt", "operation", "list objects"))
+              .service("store", new S3Storage(fake.base(), "us-east-1", "AKTEST", "secret-key-for-test", null, "path-style", null, true))
+              .start()) {
+        h.send("{}");
+        assertThat(h.nextError().error().what()).contains(c[1]);
+      }
+    }
+  }
+
+  @Test
+  void aWebPageInPlaceOfTheResultOfACopyIsNotReportedAsCopied() {
+    fake.on("PUT", "/bkt/to", s -> page(PAGE_OF_A_SITE));
+    try (NodeHarness h =
+        NodeHarness.of(S3.class)
+            .config(Map.of("storage", "store", "bucket", "bkt", "operation", "copy object", "key", "to", "sourceKey", "from"))
+            .service("store", new S3Storage(fake.base(), "us-east-1", "AKTEST", "secret-key-for-test", null, "path-style", null, true))
+            .start()) {
+      h.send("{}");
+      assertThat(h.nextError().error().what())
+          .contains("answered with a web page, not the result of a copy")
+          .contains("may or may not have been copied");
+    }
+  }
+
   @Test
   void nothingThatIsThereAlreadyIsSentAndWhatComesIsSentOnce() {
     feed.add("a", T + 1000).add("b", T + 2000).add("c", T + 3000);

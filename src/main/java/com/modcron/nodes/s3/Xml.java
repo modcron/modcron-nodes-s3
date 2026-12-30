@@ -24,6 +24,28 @@ final class Xml {
     return f;
   }
 
+  /** The words for an answer whose root element is not the one the call is answered with. */
+  private static String unexpected(String root, String wanted) {
+    return root.equalsIgnoreCase("html")
+        ? S3Api.SERVICE + " answered with a web page, not " + wanted + " (check the endpoint of the S3 storage service)"
+        : S3Api.SERVICE + " answered with something that is not " + wanted + " (it begins with <" + Support.cut(root, 40) + ">)";
+  }
+
+  /** Null if the answer's root element is {@code root}; else the words for what came instead. */
+  static String refusal(String xml, String root, String wanted) {
+    try {
+      XMLStreamReader r = factory().createXMLStreamReader(new StringReader(xml));
+      while (r.hasNext()) {
+        if (r.next() == XMLStreamConstants.START_ELEMENT) {
+          return r.getLocalName().equals(root) ? null : unexpected(r.getLocalName(), wanted);
+        }
+      }
+    } catch (XMLStreamException e) {
+      // no element can be read: said below
+    }
+    return S3Api.SERVICE + " answered with something that is not " + wanted;
+  }
+
   /** A ListObjectsV2 answer asked for with {@code encoding-type=url}. */
   static S3Api.Listing listing(String xml) throws NodeError {
     List<S3Api.Entry> objects = new ArrayList<>();
@@ -44,6 +66,10 @@ final class Xml {
         int e = r.next();
         if (e == XMLStreamConstants.START_ELEMENT) {
           path.add(r.getLocalName());
+          if (path.size() == 1 && !path.get(0).equals("ListBucketResult")) {
+            // a maintenance or sign-in page is often well formed: read on, it is an empty bucket
+            throw new NodeError(unexpected(path.get(0), "a list"));
+          }
           text.setLength(0);
           if (path.size() == 2 && path.get(1).equals("Contents")) {
             key = null;

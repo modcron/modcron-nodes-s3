@@ -730,6 +730,10 @@ final class S3Api implements AutoCloseable {
     try (KitAnswer a = once(c.timeout(Duration.ofMinutes(10)))) {
       String text = a.text();
       failIfError(text, "copy");
+      String refusal = Xml.refusal(text, "CopyObjectResult", "the result of a copy");
+      if (refusal != null) {
+        throw new Unsure(refusal + ": the object may or may not have been copied", null);
+      }
       return new Stored(Words.element(text, "ETag") == null ? null : unquote(Words.element(text, "ETag")), a.header("x-amz-version-id"));
     } catch (CallFailed f) {
       if (f.status() == 404) {
@@ -822,7 +826,12 @@ final class S3Api implements AutoCloseable {
       c = c.query("continuation-token", token);
     }
     try (KitAnswer a = exec(c, false, -1, holding)) {
-      return Xml.listing(a.text());
+      String text = a.text();
+      String error = Words.of(200, text); // an error sent with status 200 is not an empty bucket
+      if (error != null) {
+        throw new NodeError(error);
+      }
+      return Xml.listing(text);
     } catch (CallFailed f) {
       if (f.status() == 404) {
         throw notFound(f, bucket, "");
@@ -885,6 +894,10 @@ final class S3Api implements AutoCloseable {
     try (KitAnswer a = once(c)) {
       String text = a.text();
       failIfError(text, "multipart upload");
+      String refusal = Xml.refusal(text, "CompleteMultipartUploadResult", "the result of a multipart upload");
+      if (refusal != null) {
+        throw new Unsure(refusal + ": the multipart upload may or may not have been completed (its parts are left at the service)", null);
+      }
       String etag = Words.element(text, "ETag");
       return new Stored(etag == null ? null : unquote(etag), a.header("x-amz-version-id"));
     } catch (CallFailed f) {

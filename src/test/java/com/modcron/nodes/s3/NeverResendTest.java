@@ -161,6 +161,49 @@ class NeverResendTest {
     }
   }
 
+  // guards an object reported as stored or deleted when a page answered in the service's place
+
+  private static final String PAGE = "<!DOCTYPE html><html><body>Back soon</body></html>";
+
+  @Test
+  void aWebPageInPlaceOfTheConfirmationOfAPutIsNotReportedAsStored() {
+    fake.on("PUT", "/bkt/k", s -> Answer.status(200, PAGE).header("ETag", "\"e\""));
+    try (NodeHarness h = node(Map.of("operation", "put object", "key", "k", "text", "x")).start()) {
+      h.send("{}");
+      assertThat(h.nextError().error().what())
+          .contains("answered with a web page, not the confirmation of a put")
+          .contains("may or may not have been stored");
+    }
+    assertThat(asked("PUT")).hasSize(1);
+  }
+
+  @Test
+  void aWebPageInPlaceOfTheConfirmationOfADeleteIsNotReportedAsDeleted() {
+    fake.on("DELETE", "/bkt/k", s -> Answer.status(200, PAGE));
+    try (NodeHarness h = node(Map.of("operation", "delete object", "key", "k")).start()) {
+      h.send("{}");
+      assertThat(h.nextError().error().what())
+          .contains("answered with a web page, not the confirmation of a delete")
+          .contains("may or may not have been deleted");
+    }
+  }
+
+  // guards a service that confirms with an empty or blank body: it worked before
+  @Test
+  void anEmptyAnswerToAPutOrADeleteStillConfirmsIt() {
+    for (String blank : new String[] {"", " \r\n"}) {
+      fake.clearOverrides();
+      fake.override("PUT", "/bkt/k", s -> Answer.status(200, blank).header("ETag", "\"e\""));
+      fake.override("DELETE", "/bkt/k", s -> Answer.status(200, blank));
+      for (String operation : new String[] {"put object", "delete object"}) {
+        try (NodeHarness h = node(Map.of("operation", operation, "key", "k", "text", "x")).start()) {
+          h.send("{}");
+          assertThat(h.next("out").payload().path("s3").path("key").asString()).isEqualTo("k");
+        }
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- a multipart upload
 
   static final int MIB = 1024 * 1024;

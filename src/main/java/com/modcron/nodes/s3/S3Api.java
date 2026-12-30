@@ -651,13 +651,25 @@ final class S3Api implements AutoCloseable {
   void delete(String bucket, String key) throws NodeError {
     // DELETE is safe to repeat: deleting what is gone is not an error (S3 answers 204 either way)
     try (KitAnswer a = send(new Call("DELETE", bucket, key))) {
-      // nothing in the answer matters
+      String refusal = unconfirmed(a.text(), "a delete");
+      if (refusal != null) {
+        throw new NodeError(refusal + ": the object may or may not have been deleted");
+      }
     } catch (CallFailed f) {
       if (f.status() == 404 && "NoSuchBucket".equals(Words.code(f.answer()))) {
         throw notFound(f, bucket, key);
       }
       throw f;
     }
+  }
+
+  /**
+   * S3 confirms a put and a delete with no body. Null for that; else the words for what came
+   * instead: a web page taken as done would lose the object a flow then deletes elsewhere.
+   */
+  private static String unconfirmed(String text, String what) {
+    String error = Words.of(200, text);
+    return error != null ? error : Xml.refusal(text, "", "the confirmation of " + what);
   }
 
   /** What a put stored. */
@@ -679,6 +691,10 @@ final class S3Api implements AutoCloseable {
       c = c.header("if-none-match", "*");
     }
     try (KitAnswer a = once(c.timeout(uploadTime(body.length)))) {
+      String refusal = unconfirmed(a.text(), "a put");
+      if (refusal != null) {
+        throw new Unsure(refusal + ": the object may or may not have been stored", null);
+      }
       return new Stored(unquote(a.header("etag")), a.header("x-amz-version-id"));
     } catch (CallFailed f) {
       throw lost(f, "The object was not stored", "The object may or may not have been stored");

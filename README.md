@@ -50,6 +50,10 @@ looking back over *Late arrivals* (10 minutes) so an upload in parts that finish
 for keys that grow. It reads the whole prefix at each look: **use a narrow prefix**. Nothing is sent twice or skipped,
 also across a restart or an upgrade. See [ADR 2](docs/adr/0002-s3-in-looks-back-over-a-window.md).
 
+**Trouble.** S3 In does not stop: it raises the node's alarm, keeps trying, and goes on by itself once the cause is
+gone. That holds when S3 cannot be reached, throttles or answers with a server error, and when something needs a change:
+a wrong or expired key, a permission, the server's clock, a bucket that is not there.
+
 ## Not tried against the real providers
 The tests run against a real MinIO and stand-ins. Amazon S3, R2, B2 and Wasabi have not been tried; the help says so.
 

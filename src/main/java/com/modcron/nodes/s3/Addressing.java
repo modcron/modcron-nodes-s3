@@ -49,7 +49,7 @@ final class Addressing {
     try {
       u = new URI(endpoint.replaceAll("/+$", ""));
     } catch (URISyntaxException e) {
-      throw new NodeError(
+      throw new MustChange(
           "The endpoint of the S3 storage service '"
               + serviceName
               + "' is not an address: "
@@ -57,13 +57,13 @@ final class Addressing {
     }
     String s = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
     if (!(s.equals("http") || s.equals("https")) || u.getHost() == null) {
-      throw new NodeError(
+      throw new MustChange(
           "The endpoint of the S3 storage service '"
               + serviceName
               + "' must start with http:// or https://, such as https://minio.example.com:9000");
     }
     if (u.getRawUserInfo() != null || u.getRawQuery() != null || u.getRawFragment() != null) {
-      throw new NodeError(
+      throw new MustChange(
           "The endpoint of the S3 storage service '"
               + serviceName
               + "' has a user, a query or a # in it: give the keys in their own fields");
@@ -81,7 +81,7 @@ final class Addressing {
     return switch (settings.addressingText()) {
       case "virtual-hosted" -> {
         if (!S3Api.DNS_BUCKET.matcher(bucket).matches()) {
-          throw new NodeError(
+          throw new MustChange(
               "The bucket '"
                   + bucket
                   + "' cannot be a host name (lower case letters, digits and hyphens only), so it"

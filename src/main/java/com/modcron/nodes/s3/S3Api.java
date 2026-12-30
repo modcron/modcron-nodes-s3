@@ -108,7 +108,7 @@ final class S3Api implements AutoCloseable {
     for (String v : List.of(access, secret)) {
       if (v.chars().anyMatch(c -> c <= ' ' || c == 127)) {
         // never the key itself, nor a part of it
-        throw new NodeError(
+        throw new MustChange(
             "A key of the S3 storage service '"
                 + serviceName
                 + "' has a space or a control character in it: paste the key alone");
@@ -128,11 +128,11 @@ final class S3Api implements AutoCloseable {
 
   static S3Storage settings(NodeHost<?> host, String service) throws NodeError {
     if (service == null || service.isBlank()) {
-      throw new NodeError("Choose an S3 storage service");
+      throw new MustChange("Choose an S3 storage service");
     }
     S3Storage s = host.service(service, S3Storage.class);
     if (s == null) {
-      throw new NodeError("There is no S3 storage service named '" + service + "'");
+      throw new MustChange("There is no S3 storage service named '" + service + "'");
     }
     return s;
   }
@@ -182,10 +182,10 @@ final class S3Api implements AutoCloseable {
 
   static void checkBucket(String bucket) throws NodeError {
     if (bucket == null || bucket.isBlank()) {
-      throw new NodeError("There is no bucket: name one in the node or give the S3 storage service a default bucket");
+      throw new MustChange("There is no bucket: name one in the node or give the S3 storage service a default bucket");
     }
     if (!ANY_BUCKET.matcher(bucket).matches() || bucket.contains("..")) {
-      throw new NodeError(
+      throw new MustChange(
           "'"
               + Support.cut(bucket, 70)
               + "' is not a bucket name (3 to 63 letters, digits, dots and hyphens, starting and ending"
@@ -302,7 +302,7 @@ final class S3Api implements AutoCloseable {
     try {
       b = KitHttp.of(host, base, trust);
     } catch (IllegalArgumentException e) {
-      throw new NodeError("The endpoint of the S3 storage service '" + serviceName + "': " + e.getMessage());
+      throw new MustChange("The endpoint of the S3 storage service '" + serviceName + "': " + e.getMessage());
     }
     b.service(SERVICE)
         .secret(credentials.secretKey())
@@ -332,7 +332,7 @@ final class S3Api implements AutoCloseable {
     try {
       b = KitHttp.of(host, base, trust);
     } catch (IllegalArgumentException e) {
-      throw new NodeError("The endpoint of the S3 storage service '" + serviceName + "': " + e.getMessage());
+      throw new MustChange("The endpoint of the S3 storage service '" + serviceName + "': " + e.getMessage());
     }
     b.service(SERVICE)
         .secret(credentials.secretKey())
@@ -543,7 +543,7 @@ final class S3Api implements AutoCloseable {
   }
 
   /** A failure with only words (a redirect). */
-  static final class CallFailedLike extends NodeError {
+  static final class CallFailedLike extends MustChange {
     private static final long serialVersionUID = 1L;
 
     CallFailedLike(String what) {

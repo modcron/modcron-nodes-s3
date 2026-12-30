@@ -14,6 +14,8 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** S3 In: against a stand-in bucket whose times the test chooses, and against a real MinIO. */
 class S3InTest {
@@ -93,6 +95,92 @@ class S3InTest {
   }
 
   // ---------------------------------------------------------------- by modified time
+
+  // the next tests guard: a trigger that stopped after five failures, or waited as for a busy
+  // service, when an operator had something to put right
+
+  private static FakeService.Answer refusal(int status, String code, String message) {
+    return FakeService.Answer.status(
+            status, "<Error><Code>" + code + "</Code><Message>" + message + "</Message></Error>")
+        .header("Content-Type", "application/xml");
+  }
+
+  /** Polls well past five failures and returns the alarm that stands. */
+  private static String stillTrying(NodeHarness h) {
+    for (int i = 0; i < 8; i++) {
+      Rounds.advance(h, java.time.Duration.ofMinutes(20));
+    }
+    assertThat(h.report().crashes()).isZero();
+    assertThat(h.alarm()).isNotNull();
+    return h.alarm().text();
+  }
+
+  /** The service is mended: what came meanwhile is sent and the alarm ends. */
+  private void mends(NodeHarness h) {
+    fake.clearOverrides();
+    feed.add("late", T + 9000);
+    Rounds.advance(h, java.time.Duration.ofMinutes(20));
+    assertThat(keys(h)).containsExactly("late");
+    assertThat(h.alarm()).isNull();
+  }
+
+  @ParameterizedTest(name = "{1}")
+  @CsvSource({
+    "403, InvalidAccessKeyId",
+    "403, SignatureDoesNotMatch",
+    "403, AccessDenied",
+    "403, RequestTimeTooSkewed",
+  })
+  void aRefusedKeyAsksForTheKeyItsPermissionsAndTheClockAndNeverStops(int status, String code) {
+    feed.add("a", T + 1000);
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      fake.override("GET", "/bkt", s -> refusal(status, code, "Refused"));
+      assertThat(stillTrying(h))
+          .contains("needs a change by an operator")
+          .contains("key, its permissions and this server's clock");
+      mends(h);
+    }
+  }
+
+  @ParameterizedTest(name = "{1}")
+  @CsvSource({"404, NoSuchBucket, there is no bucket 'bkt'", "301, PermanentRedirect, not at this address"})
+  void aBucketThatIsNotThereAsksForAChangeAndNeverStops(int status, String code, String words) {
+    feed.add("a", T + 1000);
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      fake.override("GET", "/bkt", s -> refusal(status, code, "Refused"));
+      assertThat(stillTrying(h))
+          .contains("needs a change by an operator")
+          .containsIgnoringCase(words);
+      mends(h);
+    }
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @CsvSource({
+    "key with a space, AK TEST, http://127.0.0.1:9, path-style, bkt",
+    "endpoint without a scheme, AKTEST, example.invalid, path-style, bkt",
+    "bucket that cannot be a host name, AKTEST, http://127.0.0.1:9, virtual-hosted, A_bucket",
+  })
+  void aSettingThatCannotBeUsedAsksForAChange(
+      String row, String access, String endpoint, String addressing, String bucket) {
+    NodeHarness.Builder b =
+        NodeHarness.of(TestIn.class)
+            .config(Map.of("storage", "store", "bucket", bucket))
+            .service("store", new S3Storage(endpoint, "us-east-1", access, "secret", null, addressing, null, true));
+    try (NodeHarness h = Rounds.started(b)) {
+      assertThat(stillTrying(h)).contains("needs a change by an operator");
+    }
+  }
+
+  @Test
+  void aRequestTimeoutOfTheServiceIsAnOutageNotSomethingToChange() {
+    feed.add("a", T + 1000);
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      fake.override("GET", "/bkt", s -> refusal(400, "RequestTimeout", "Your socket connection was idle"));
+      assertThat(stillTrying(h)).doesNotContain("needs a change by an operator").contains("RequestTimeout");
+      mends(h);
+    }
+  }
 
   @Test
   void nothingThatIsThereAlreadyIsSentAndWhatComesIsSentOnce() {

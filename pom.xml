@@ -27,6 +27,8 @@
     <modcron.version>0.3.0-SNAPSHOT</modcron.version>
     <!-- The plugin kit, shaded into each plugin jar and relocated under the plugin's own package. -->
     <kit.version>0.1.0-SNAPSHOT</kit.version>
+    <!-- The plugin kit commit shaded into the jar: the jar's manifest names it. -->
+    <modcron.kit.commit>9c0c1a840aaa19de5e2975f31869c77edd9be013</modcron.kit.commit>
     <jackson.version>3.3.1</jackson.version>
     <asm.version>9.11.1</asm.version>
     <pmd.version>7.31.0</pmd.version>
@@ -230,6 +232,7 @@
               <Modcron-Plugin-Name>${project.name}</Modcron-Plugin-Name>
               <Modcron-Plugin-Version>${project.version}</Modcron-Plugin-Version>
               <Modcron-Plugin-Repository>modcron/modcron-nodes-s3</Modcron-Plugin-Repository>
+              <Modcron-Kit>${modcron.kit.commit}</Modcron-Kit>
             </manifestEntries>
           </archive>
         </configuration>

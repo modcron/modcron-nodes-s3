@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.modcron.nodes.s3;
 
+import com.modcron.kit.CallFailed;
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.Page;
 import com.modcron.kit.PollingTrigger;
@@ -58,10 +59,13 @@ import tools.jackson.databind.node.ObjectNode;
             + " at each look: use a narrow prefix. An object is sent once, and none is skipped, also"
             + " across a restart or an upgrade: the saved place moves on only after the Modcron"
             + " messages were sent. On its first start it sends nothing that is already there (or,"
-            + " if asked, every object first). When S3 cannot be reached or throttles, it raises the"
-            + " node's alarm and tries again with a growing wait. A trigger has no error output: a"
-            + " refused key (403) or a request S3 keeps refusing (a bucket that is not there, say)"
-            + " fails the trigger after 5 polls in a row, with S3's words. Triggered by hand, it looks"
+            + " if asked, every object first). A trigger has no error output: when S3 cannot be"
+            + " reached, throttles or is in trouble, or when something needs a change (a wrong or"
+            + " expired key, a permission, this server's clock, a bucket that is not there), it"
+            + " raises the node's alarm and keeps trying, and goes on by itself once that is put"
+            + " right. It waits longer after each failure, but no longer than the check interval or,"
+            + " if more, 1 minute when S3 cannot be reached, 5 minutes when a change is needed and"
+            + " 15 minutes when S3 answers that it cannot serve now. Triggered by hand, it looks"
             + " at once."
             + Help.NOT_TRIED)
 public class S3In extends PollingTrigger<S3In.Config> {
@@ -292,7 +296,33 @@ public class S3In extends PollingTrigger<S3In.Config> {
   // ---------------------------------------------------------------- one look
 
   @Override
+  protected Trouble trouble(Throwable e) {
+    // a list is the only call of a look whose "not found" comes this far: the bucket is not there
+    if (e instanceof MustChange || e instanceof S3Api.NoSuchObject) {
+      return Trouble.OPERATOR_MUST_CHANGE;
+    }
+    // S3's own time limit for a request comes as a 400, which the kit takes for a refusal
+    if (e instanceof CallFailed f && "RequestTimeout".equals(Words.code(f.answer()))) {
+      return Trouble.OUTAGE;
+    }
+    return super.trouble(e);
+  }
+
+  @Override
   protected Page poll(Poll<Config> poll) throws Exception {
+    try {
+      return look(poll);
+    } catch (CallFailed f) {
+      if (f.status() != 403) {
+        throw f;
+      }
+      // what to do goes first: an alarm is cut short at its end
+      throw new MustChange(
+          "Check the access key, its permissions and this server's clock: " + f.getMessage(), f);
+    }
+  }
+
+  private Page look(Poll<Config> poll) throws Exception {
     TriggerHost<Config> host = poll.host();
     Config c = poll.config();
     S3Api a = S3Api.current(api, host, c.storage(), poll.waits());
@@ -489,7 +519,7 @@ public class S3In extends PollingTrigger<S3In.Config> {
   }
 
   private static NodeError tooMany() {
-    return new NodeError(
+    return new MustChange(
         "The prefix holds more than "
             + (MAX_LIST_PAGES * S3Api.PAGE)
             + " keys, more than one look reads: use a narrower Prefix, or New means: key order");

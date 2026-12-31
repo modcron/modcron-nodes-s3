@@ -56,7 +56,7 @@ looking back over *Late arrivals* (10 minutes) so an upload in parts that finish
 for keys that grow. It reads the whole prefix at each look: **use a narrow prefix**. Nothing is sent twice or skipped,
 also across a restart or an upgrade. See [ADR 2](docs/adr/0002-s3-in-looks-back-over-a-window.md).
 With *Download* on, the object's ETag must be the one in the list, and an answer with no ETag is not the object;
-else the look fails and is tried again.
+else the check fails and is tried again.
 
 **Trouble.** S3 In raises the node's alarm, keeps trying, and goes on by itself once the cause is
 gone. That holds when S3 cannot be reached, throttles or answers with a server error, and when something needs a change:

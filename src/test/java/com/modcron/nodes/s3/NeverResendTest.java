@@ -188,6 +188,18 @@ class NeverResendTest {
     }
   }
 
+  @Test
+  void anErrorSentWithStatus200ToAPutOrADeleteIsSaidInS3sWords() {
+    fake.on("PUT", "/bkt/k", s -> Answer.status(200, error("InternalError", "We encountered an internal error")).header("ETag", "\"e\""));
+    fake.on("DELETE", "/bkt/k", s -> Answer.status(200, error("InternalError", "We encountered an internal error")));
+    for (String operation : new String[] {"put object", "delete object"}) {
+      try (NodeHarness h = node(Map.of("operation", operation, "key", "k", "text", "x")).start()) {
+        h.send("{}");
+        assertThat(h.nextError().error().what()).contains("S3 answered 200 InternalError: We encountered an internal error").contains("may or may not have been");
+      }
+    }
+  }
+
   // guards a service that confirms with an empty or blank body: it worked before
   @Test
   void anEmptyAnswerToAPutOrADeleteStillConfirmsIt() {

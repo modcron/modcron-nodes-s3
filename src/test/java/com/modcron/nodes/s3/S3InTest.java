@@ -183,16 +183,31 @@ class S3InTest {
         Rounds.advance(h, java.time.Duration.ofMinutes(20));
       }
       assertThat(fake.seen("GET", "/bkt")).hasSize(5);
-      assertThat(h.alarm().text()).contains("S3 refused the sign-in 5 times").contains("reset the node");
+      assertThat(h.alarm().text()).contains("S3 refused the sign-in 5 times").contains("Correct the secret key").contains("reset the node");
     }
+  }
+
+  /** Whether a request carries the signature that this secret key gives. */
+  private static boolean signedWith(FakeService.Seen s, String secret) {
+    String authorization = s.header("authorization");
+    String names = authorization.substring(authorization.indexOf("SignedHeaders=") + 14);
+    Map<String, String> signed = new java.util.LinkedHashMap<>();
+    for (String name : names.substring(0, names.indexOf(',')).split(";")) {
+      signed.put(name, s.header(name));
+    }
+    java.time.Instant at = java.time.LocalDateTime.parse(s.header("x-amz-date"), java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'"))
+        .toInstant(java.time.ZoneOffset.UTC);
+    return SigV4.sign(s.method(), s.path(), SigV4.query(s.query()), signed, s.header("x-amz-content-sha256"),
+            new SigV4.Credentials("AKTEST", secret, ""), "us-east-1", "s3", at)
+        .authorization()
+        .equals(authorization);
   }
 
   // guards a stopped trigger that stays stopped after the key was put right, or signs with the old one again
   @Test
   void aCorrectedKeyIsTriedByItselfAndTheRefusedOneNoMore() {
     feed.add("a", T + 1000);
-    java.util.concurrent.atomic.AtomicBoolean corrected = new java.util.concurrent.atomic.AtomicBoolean();
-    fake.override("GET", "/bkt", s -> !corrected.get() ? refusal(401, "Unauthorized", "Refused") : feed.answer(s));
+    fake.override("GET", "/bkt", s -> !signedWith(s, "another-secret-key") ? refusal(401, "Unauthorized", "Refused") : feed.answer(s));
     NodeHarness.Builder b = in(Map.of("start", "every object first"));
     try (NodeHarness h = Rounds.started(b)) {
       for (int i = 0; i < 12; i++) {
@@ -200,7 +215,6 @@ class S3InTest {
       }
       assertThat(fake.seen("GET", "/bkt")).hasSize(5);
       b.service("store", new S3Storage(fake.base(), "us-east-1", "AKTEST", "another-secret-key", null, "path-style", null, true));
-      corrected.set(true);
       poll(h);
       Rounds.until(() -> keys(h).size() == 1);
       Rounds.quiet();
@@ -500,7 +514,8 @@ class S3InTest {
             NodeHarness h = harness.get();
             int out = h == null ? 0 : h.received("out").size();
             mostHeld.accumulateAndGet(k - out, Math::max);
-            return com.modcron.kit.testing.FakeService.Answer.status(200, "object " + key).header("Content-Type", "text/plain");
+            return com.modcron.kit.testing.FakeService.Answer.status(200, "object " + key).header("Content-Type", "text/plain")
+                .header("ETag", "\"e-" + key + "-" + (T + k) + "\"");
           });
     }
     long t0 = System.nanoTime();

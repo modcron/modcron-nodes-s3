@@ -56,6 +56,32 @@ class MinioTest {
     return b;
   }
 
+  // guards a stored web page taken for a proxy's maintenance page
+  @Test
+  void aStoredWebPageIsReadAsTheObjectWithoutAWarning() throws Exception {
+    String bucket = minio.newBucket();
+    String html = "<!DOCTYPE html><html><body>stored</body></html>";
+    try (NodeHarness h = node(bucket, Map.of("operation", "put object", "key", "p.html", "text", html, "contentType", "text/html")).start()) {
+      h.send("{}");
+      h.next("out");
+    }
+    for (Map<String, String> way : java.util.List.of(
+        Map.of("operation", "get object"), Map.of("operation", "head object"))) {
+      Map<String, Object> config = new HashMap<>(way);
+      config.put("key", "p.html");
+      try (NodeHarness h = node(bucket, config).start()) {
+        h.send("{}");
+        h.next("out");
+        assertThat(h.log().toString()).doesNotContain("check that this is the object");
+      }
+    }
+    Map<String, Object> in = Map.of("storage", "store", "bucket", bucket, "detect", "key order", "start", "every object first", "download", true);
+    try (NodeHarness h = NodeHarness.of(S3InTest.TestIn.class).config(in).service("store", minio.storage()).start()) {
+      Rounds.advance(h, java.time.Duration.ofSeconds(60));
+      assertThat(h.next("out").attachments().get("p.html").copyBytes()).isEqualTo(html.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+  }
+
   // ---------------------------------------------------------------- put and get
 
   @Test

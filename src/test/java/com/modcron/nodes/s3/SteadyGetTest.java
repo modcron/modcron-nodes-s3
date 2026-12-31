@@ -32,6 +32,7 @@ class SteadyGetTest {
         "/",
         x -> {
           x.getResponseHeaders().add("Content-Type", "application/octet-stream");
+          x.getResponseHeaders().add("ETag", "\"steady\"");
           x.sendResponseHeaders(200, 0); // of unknown length
           try (var out = x.getResponseBody()) {
             for (int i = 0; i < 10; i++) {

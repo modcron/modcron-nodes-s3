@@ -30,7 +30,8 @@ AccessDenied: Access Denied").
   the smallest server, holding one part at a time. A stream that fails leaves no object.
 - **get**: into an attachment (up to *Largest object*, 8 MB, at most 512), or **as a stream** on the `stream` output,
   in ranged reads of *Part size* pinned to the object's ETag (an object that changes while it is read fails the stream
-  in words). An object, or a part, is read straight into one array and held once in working memory (a server with little
+  in words). An answer with no ETag, such as a proxy's maintenance page, is an error, not the object (get and head).
+  An object, or a part, is read straight into one array and held once in working memory (a server with little
   memory gives one read a small share, more while nothing else holds any); one the server cannot hold or pass on now is
   refused in words.
 - **list**: under a prefix, with a delimiter, following the pages of 1,000 up to *Most objects* (10,000), refused in
@@ -54,13 +55,15 @@ object as an attachment if *Download* is on (one object at a time, up to *Larges
 looking back over *Late arrivals* (10 minutes) so an upload in parts that finishes late is found; or by *key order*
 for keys that grow. It reads the whole prefix at each look: **use a narrow prefix**. Nothing is sent twice or skipped,
 also across a restart or an upgrade. See [ADR 2](docs/adr/0002-s3-in-looks-back-over-a-window.md).
+With *Download* on, the object's ETag must be the one in the list, and an answer with no ETag is not the object;
+else the look fails and is tried again.
 
 **Trouble.** S3 In raises the node's alarm, keeps trying, and goes on by itself once the cause is
 gone. That holds when S3 cannot be reached, throttles or answers with a server error, and when something needs a change:
 a wrong or expired key, a permission, the server's clock, a bucket that is not there.
 Only a refused key that the service answers with 401 can end the polling (Amazon S3 itself answers 403), and only with a
 check interval under 150 seconds: *S3 In* tries 5 times, spread over 16 check intervals and about 5 and a half minutes
-(about 22 minutes at 60 seconds), then ends its polling and its alarm stays. Correct the access key under **Settings › Services**
+(about 22 minutes at 60 seconds), then ends its polling and its alarm stays. Correct the secret key under **Settings › Services**
 and it goes on by itself, with no reset; if the key was right all along, reset the node. At 150 seconds or more it does not end its
 polling at all.
 

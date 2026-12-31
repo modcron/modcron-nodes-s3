@@ -69,7 +69,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " answers with 401 can end the polling (Amazon S3 itself answers 403), and only with a"
             + " check interval under 150 seconds: the trigger tries 5 times, spread over 16 check"
             + " intervals and about 5 and a half minutes (about 22 minutes at 60 seconds), then"
-            + " ends its polling and its alarm stays. Correct the access key under Settings › Services and it goes"
+            + " ends its polling and its alarm stays. Correct the secret key under Settings › Services and it goes"
             + " on by itself, with no reset; if the key was right all along, reset the node. At 150"
             + " seconds or more it does not end its polling at all. Triggered by hand, it looks"
             + " at once."
@@ -239,7 +239,7 @@ public class S3In extends PollingTrigger<S3In.Config> {
 
   @Override
   protected String credentialName(Config c) {
-    return "access key";
+    return "secret key";
   }
 
   @Override
@@ -572,6 +572,15 @@ public class S3In extends PollingTrigger<S3In.Config> {
           p.put("notDownloaded", "The object is " + Support.size(e.size()) + ", over Largest object (" + Support.size(limit) + ")");
         } else {
           try (KitAnswer r = a.getObject(bucket, e.key(), limit)) {
+            // a page with an ETag of its own, or an object changed since the list: tried again
+            if (e.etag() != null && !e.etag().isBlank() && !e.etag().equals(S3Api.unquote(r.header("etag")))) {
+              throw new NodeError(
+                  S3Api.SERVICE + " gave '" + Support.cut(e.key(), 80) + "' with an ETag that is not the one in the list:"
+                      + " it changed meanwhile, or this is not the object");
+            }
+            if (S3Api.maybeAPage(r)) {
+              poll.host().log().warn(S3Api.checkThePage(e.key()));
+            }
             p.put("attachment", name);
             item = Page.Item.of(e.key() + "|" + e.etag() + "|" + e.lastModified(), p).with(r.attachment(name));
           } catch (S3Api.NoSuchObject gone) {

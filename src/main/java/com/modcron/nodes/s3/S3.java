@@ -687,6 +687,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
         name = lastPart(key);
       }
       S3Api.ObjectInfo info = S3Api.info(bucket, key, r);
+      warnOfAPage(host.log(), info);
       ObjectNode d = details(info);
       d.put("attachment", name);
       Message out = r.attachTo(in, name);
@@ -694,9 +695,16 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     }
   }
 
+  private static void warnOfAPage(com.modcron.node.Logger log, S3Api.ObjectInfo info) {
+    if (info.maybeAPage()) {
+      log.warn(S3Api.checkThePage(info.key()));
+    }
+  }
+
   private Outputs getAsStream(Message in, NodeHost<Config> host, S3Api a, String bucket, String key) throws Exception {
     Config c = host.config();
     S3Api.ObjectInfo info = a.head(bucket, key);
+    warnOfAPage(host.log(), info);
     ObjectNode d = details(info);
     Message origin = Support.write(in, c.resultPath(), d);
     long size = Math.max(0, info.size());
@@ -789,7 +797,9 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     Config c = host.config();
     String key = key(c, in);
     try {
-      ObjectNode d = details(a.head(bucket, key));
+      S3Api.ObjectInfo info = a.head(bucket, key);
+      warnOfAPage(host.log(), info);
+      ObjectNode d = details(info);
       d.put("exists", true);
       return Support.write(in, c.resultPath(), d);
     } catch (S3Api.NoSuchObject e) {

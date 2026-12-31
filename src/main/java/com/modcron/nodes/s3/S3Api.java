@@ -570,7 +570,8 @@ final class S3Api implements AutoCloseable {
       String lastModified,
       Map<String, String> metadata,
       String versionId,
-      String storageClass) {}
+      String storageClass,
+      boolean maybeAPage) {}
 
   /** No such object (or bucket), in words. */
   static final class NoSuchObject extends NodeError {
@@ -613,7 +614,8 @@ final class S3Api implements AutoCloseable {
         a.header("last-modified"),
         meta,
         a.header("x-amz-version-id"),
-        a.header("x-amz-storage-class"));
+        a.header("x-amz-storage-class"),
+        maybeAPage(a));
   }
 
   static String unquote(String etag) {
@@ -627,8 +629,40 @@ final class S3Api implements AutoCloseable {
     return e.length() >= 2 && e.startsWith("\"") && e.endsWith("\"") ? e.substring(1, e.length() - 1) : e;
   }
 
+  /**
+   * S3 gives an ETag with every object: an answer without one is something else, such as a proxy's
+   * maintenance page, and taking it as the object would pass a flow the wrong content.
+   */
+  private static KitAnswer theObject(KitAnswer a) throws NodeError {
+    if (a.header("etag") == null) {
+      boolean html = html(a);
+      a.close();
+      throw new NodeError(
+          SERVICE + " answered with " + (html ? "a web page, not" : "something that is not") + " the object"
+              + " (it gave no ETag; check the endpoint of the S3 storage service)");
+    }
+    return a;
+  }
+
+  private static boolean html(KitAnswer a) {
+    String type = a.header("content-type");
+    return type != null && type.strip().toLowerCase(Locale.ROOT).startsWith("text/html");
+  }
+
+  /**
+   * A web page with an ETag but none of the request marks of S3: it may be a stored page, so it
+   * passes, and the node log says to check.
+   */
+  static boolean maybeAPage(KitAnswer a) {
+    return html(a) && a.header("x-amz-request-id") == null && a.header("x-amz-id-2") == null;
+  }
+
+  static String checkThePage(String key) {
+    return SERVICE + " answered with a web page for '" + Support.cut(key, 80) + "': check that this is the object";
+  }
+
   ObjectInfo head(String bucket, String key) throws NodeError {
-    try (KitAnswer a = send(new Call("HEAD", bucket, key))) {
+    try (KitAnswer a = theObject(send(new Call("HEAD", bucket, key)))) {
       return info(bucket, key, a);
     } catch (CallFailed f) {
       throw notFound(f, bucket, key);
@@ -775,7 +809,7 @@ final class S3Api implements AutoCloseable {
   KitAnswer getObject(String bucket, String key, long cap) throws NodeError {
     Call c = new Call("GET", bucket, key);
     try {
-      return exec(c, false, cap);
+      return theObject(exec(c, false, cap));
     } catch (CallFailed f) {
       throw notFound(f, bucket, key);
     }
@@ -789,7 +823,7 @@ final class S3Api implements AutoCloseable {
       c = c.header("if-match", "\"" + etag + "\"");
     }
     try {
-      return exec(c, false, to - from + 1);
+      return theObject(exec(c, false, to - from + 1));
     } catch (CallFailed f) {
       if (f.status() == 412) {
         throw new NodeError(

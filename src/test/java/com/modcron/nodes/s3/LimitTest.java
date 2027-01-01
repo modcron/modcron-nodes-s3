@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The limit test: on the smallest server (a 128 MB heap, working memory as a server sizes it), two
+ * The limit test: on a small server (a 128 MB heap, working memory as a server sizes it), two
  * streams of 2 GiB are put at once and read back at once, through the S3 node and a real MinIO:
  * each arrives whole (its SHA-256 is the one that was sent) and nothing ends the JVM.
  */

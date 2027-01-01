@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Two reads at once with the largest settings on the smallest server: in a JVM of its own with a
+ * Two reads at once with the largest settings on a small server: in a JVM of its own with a
  * 128 MB heap, on the image's collector, with a server's memory shares, two S3 nodes at once read
  * two objects into attachments with Largest object at its most, then as streams with Part size at
  * its most ({@link TwoReadsAtTheLargest}). Each read ends in the whole object or in words, never

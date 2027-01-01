@@ -17,14 +17,14 @@ import org.junit.jupiter.api.Test;
  * chunks and then joined, an object was held twice for a moment while only once was reserved: each
  * further byte cost three, and this test fails.
  *
- * <p>Two reads of different sizes on the smallest server's memory shares, one worker, one message
+ * <p>Two reads of different sizes on a small server's memory shares, one worker, one message
  * at a time, against a stand-in that sends each object with its length as an S3 service does.
  * Allocated counts the whole JVM, the engine's and the stand-in's own work too: what the two reads
  * share falls out of the difference between them, which is the cost of the bytes alone (a first
  * read, not measured, loads what any read needs).
  */
 class HeldOnceTest {
-  /** Two objects that fit the smallest server's working memory, reserved as any read. */
+  /** Two objects that fit a small server's working memory, reserved as any read. */
   static final long SMALL = 4L << 20;
 
   static final long LARGE = 14L << 20;

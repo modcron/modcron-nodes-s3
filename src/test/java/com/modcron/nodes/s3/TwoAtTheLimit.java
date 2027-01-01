@@ -5,7 +5,7 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest
+ * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small
  * server, in a real engine whose working memory is sized as a server sizes it, against a real
  * MinIO: two streams of 2 GiB at once are put (generator, then S3 put through its stream input),
  * and the two objects are read back at once (S3 get as a stream, then a drain). Every byte must

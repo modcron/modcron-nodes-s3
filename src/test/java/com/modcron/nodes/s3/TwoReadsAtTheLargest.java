@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The work of {@link LargestReadTest}, run in a JVM of its own at the smallest server's heap, on
+ * The work of {@link LargestReadTest}, run in a JVM of its own at a small server's heap, on
  * the image's collector, in a real engine with the memory shares a server has at that heap, against
  * a real MinIO: two S3 nodes at once read two objects of the size given (in MB, the first argument,
  * or {@code share}: the working memory a server at this heap gives its nodes)

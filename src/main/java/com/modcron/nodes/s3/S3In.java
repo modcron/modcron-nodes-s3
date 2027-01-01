@@ -263,7 +263,7 @@ public class S3In extends PollingTrigger<S3In.Config> {
         : "objects modified after " + Instant.ofEpochMilli(place.path("mark").asLong()) ;
   }
 
-  // ---------------------------------------------------------------- the place
+  // the place
 
   private static boolean byKey(Config c) {
     return BY_KEY.equals(c.detect());
@@ -310,7 +310,7 @@ public class S3In extends PollingTrigger<S3In.Config> {
     return p;
   }
 
-  // ---------------------------------------------------------------- one look
+  // one look
 
   @Override
   protected Trouble trouble(Throwable e) {

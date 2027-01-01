@@ -94,7 +94,7 @@ class CatalogueTest {
     }
   }
 
-  // ---------------------------------------------------------------- draft checks
+  // draft checks
 
   static List<Problem> problems(Map<String, ?> config) {
     Map<String, Object> c = new java.util.HashMap<>(Map.of("storage", "s", "operation", "get object", "key", "k"));

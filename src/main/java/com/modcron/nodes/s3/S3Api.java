@@ -173,7 +173,7 @@ final class S3Api implements AutoCloseable {
     return host.simulating();
   }
 
-  // ---------------------------------------------------------------- where things are
+  // where things are
 
   /** The target of a bucket (key null) or of an object. */
   Addressing.Target target(String bucket, String key) throws NodeError {
@@ -223,7 +223,7 @@ final class S3Api implements AutoCloseable {
     return key;
   }
 
-  // ---------------------------------------------------------------- one request
+  // one request
 
   /** What a request sends. */
   static final class Body {
@@ -558,7 +558,7 @@ final class S3Api implements AutoCloseable {
     }
   }
 
-  // ---------------------------------------------------------------- object operations
+  // object operations
 
   /** What a service says of an object. */
   record ObjectInfo(
@@ -890,7 +890,7 @@ final class S3Api implements AutoCloseable {
     }
   }
 
-  // ---------------------------------------------------------------- multipart upload
+  // multipart upload
 
   String startMultipart(String bucket, String key, String contentType, Map<String, String> metadata)
       throws NodeError {
@@ -963,7 +963,7 @@ final class S3Api implements AutoCloseable {
     }
   }
 
-  // ---------------------------------------------------------------- presigned addresses
+  // presigned addresses
 
   /** A presigned address: no request is made. */
   String presign(String method, String bucket, String key, long expiresSeconds, Map<String, String> params)
@@ -983,7 +983,7 @@ final class S3Api implements AutoCloseable {
     return t.base() + t.path() + "?" + q;
   }
 
-  // ---------------------------------------------------------------- hashing
+  // hashing
 
   /** The hex SHA-256 of what a stream gives, read to its end. */
   static String hash(InputStream in) throws IOException {

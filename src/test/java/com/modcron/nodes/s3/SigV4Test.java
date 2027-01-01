@@ -30,7 +30,7 @@ class SigV4Test {
     return m;
   }
 
-  // ---------------------------------------------------------------- the Signature Version 4 test suite
+  // the Signature Version 4 test suite
 
   @Test
   void getVanilla() {
@@ -87,7 +87,7 @@ class SigV4Test {
     assertThat(s.canonicalRequest()).contains("my-header1:value1\n").contains("my-header2:\"a b c\"\n");
   }
 
-  // ---------------------------------------------------------------- Amazon S3's documentation
+  // Amazon S3's documentation
 
   /** GET Object with a Range header (the first 10 bytes of /test.txt). */
   @Test
@@ -168,7 +168,7 @@ class SigV4Test {
                 + "&X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404");
   }
 
-  // ---------------------------------------------------------------- encoding
+  // encoding
 
   @Test
   void encodingKeepsOnlyTheUnreservedCharacters() {

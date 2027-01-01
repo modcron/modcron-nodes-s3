@@ -54,7 +54,7 @@ class NeverResendTest {
     return fake.seen().stream().filter(s -> s.method().equals(method)).toList();
   }
 
-  // ---------------------------------------------------------------- one PUT
+  // one PUT
 
   @Test
   void aPutWhoseAnswerIsLostIsNeverSentAgainAndSaysSo() throws Exception {
@@ -216,7 +216,7 @@ class NeverResendTest {
     }
   }
 
-  // ---------------------------------------------------------------- a multipart upload
+  // a multipart upload
 
   static final int MIB = 1024 * 1024;
 
@@ -370,7 +370,7 @@ class NeverResendTest {
     assertThat(asked("PUT")).isEmpty();
   }
 
-  // ---------------------------------------------------------------- what is safe to repeat is
+  // what is safe to repeat is
 
   @Test
   void aGetAndADeleteAreTriedAgainAfterAGatewayErrorOrALostConnection() throws Exception {

@@ -94,7 +94,7 @@ class S3InTest {
     }
   }
 
-  // ---------------------------------------------------------------- by modified time
+  // by modified time
 
   // the next tests guard: a trigger that stopped after five failures, or waited as for a busy
   // service, when an operator had something to put right
@@ -474,7 +474,7 @@ class S3InTest {
     }
   }
 
-  // ---------------------------------------------------------------- by key order
+  // by key order
 
   @Test
   void keyOrderSendsTheKeysAfterTheLastOneAndSkipsAnEarlierKey() {

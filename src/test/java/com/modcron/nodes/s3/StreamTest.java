@@ -111,7 +111,7 @@ class StreamTest {
     }
   }
 
-  // ---------------------------------------------------------------- get as a stream
+  // get as a stream
 
   /** fire -> S3 get as a stream -> drain -> sink "drained"; the result message to "result". */
   Flows getFlow(String bucket, String key, boolean gate) {

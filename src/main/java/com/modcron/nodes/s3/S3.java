@@ -160,7 +160,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
                       + " the stream started from. For copy object: the key to copy to. May use"
                       + " {{path}}.")
           String key,
-      // ---- put
+      // put
       @Field(
               label = "Attachment",
               showWhen = "operation=" + PUT,
@@ -231,7 +231,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
                       + " object is asked for at a time, held while it is passed on. A smaller part uses"
                       + " less working memory.")
           Integer partSizeMib,
-      // ---- get
+      // get
       @Field(
               label = "Read as",
               kind = FieldKind.SELECT,
@@ -266,7 +266,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
                   "The name of the attachment the object becomes. Empty: the last part of the key, such"
                       + " as summary.csv. May use {{path}}.")
           String attachmentName,
-      // ---- list
+      // list
       @Field(
               label = "Prefix",
               templates = true,
@@ -299,7 +299,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
                       + " many or no more; 'truncated' says there were more. The list is held in the"
                       + " server's working memory: one over about 4 MB is refused in words, never cut.")
           Integer mostObjects,
-      // ---- copy
+      // copy
       @Field(
               label = "Copy from bucket",
               templates = true,
@@ -314,7 +314,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
                   "The key of the object to copy (up to 5 GB: S3's limit for a copy in one go)."
                       + " May use {{path}}.")
           String sourceKey,
-      // ---- presign
+      // presign
       @Field(
               label = "Method",
               kind = FieldKind.SELECT,
@@ -336,7 +336,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
                       + " Temporary keys end sooner than this. The address is in the result and in no"
                       + " log line.")
           Integer expiresSeconds,
-      // ---- all
+      // all
       @Field(
               label = "Missing is normal",
               kind = FieldKind.BOOLEAN,
@@ -373,7 +373,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     }
   }
 
-  // ---------------------------------------------------------------- the draft check
+  // the draft check
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
@@ -456,7 +456,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     return Support.blank(c.operation()) ? GET : c.operation().strip();
   }
 
-  // ---------------------------------------------------------------- one message
+  // one message
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
@@ -517,7 +517,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     return r;
   }
 
-  // ---------------------------------------------------------------- put
+  // put
 
   private Message put(Message in, NodeHost<Config> host, S3Api a, String bucket) throws Exception {
     Config c = host.config();
@@ -645,7 +645,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     return out;
   }
 
-  // ---------------------------------------------------------------- get
+  // get
 
   private Outputs get(Message in, NodeHost<Config> host, S3Api a, String bucket) throws Exception {
     Config c = host.config();
@@ -779,7 +779,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     return s;
   }
 
-  // ---------------------------------------------------------------- delete, head, copy, presign
+  // delete, head, copy, presign
 
   private Message delete(Message in, NodeHost<Config> host, S3Api a, String bucket) throws Exception {
     String key = key(host.config(), in);
@@ -853,7 +853,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     return Support.write(in, c.resultPath(), r);
   }
 
-  // ---------------------------------------------------------------- list
+  // list
 
   private Message list(Message in, NodeHost<Config> host, S3Api a, String bucket) throws Exception {
     Config c = host.config();
@@ -955,7 +955,7 @@ public class S3 implements ProcessNode<S3.Config>, StreamNode<S3.Config> {
     return Support.write(in, c.resultPath(), r);
   }
 
-  // ---------------------------------------------------------------- a stream in
+  // a stream in
 
   /**
    * A stream reaching the stream input 'body' is put as the object named by Key. The message it started

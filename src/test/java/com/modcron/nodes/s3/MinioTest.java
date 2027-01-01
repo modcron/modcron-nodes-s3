@@ -82,7 +82,7 @@ class MinioTest {
     }
   }
 
-  // ---------------------------------------------------------------- put and get
+  // put and get
 
   @Test
   void anAttachmentIsPutAndReadBackWhole() throws Exception {
@@ -181,7 +181,7 @@ class MinioTest {
     }
   }
 
-  // ---------------------------------------------------------------- head, delete, copy, list
+  // head, delete, copy, list
 
   @Test
   void headSaysWhatTheObjectIsAndAMissingOneIsAnErrorOrAResult() throws Exception {
@@ -275,7 +275,7 @@ class MinioTest {
     }
   }
 
-  // ---------------------------------------------------------------- presigned addresses
+  // presigned addresses
 
   @Test
   void aPresignedAddressLetsSomeoneWithoutAKeyGetAndPut() throws Exception {
@@ -308,7 +308,7 @@ class MinioTest {
     }
   }
 
-  // ---------------------------------------------------------------- refusals in words
+  // refusals in words
 
   @Test
   void aWrongSecretKeyIsARefusedSignInInWordsAndNeverShowsTheKey() throws Exception {
@@ -339,7 +339,7 @@ class MinioTest {
     }
   }
 
-  // ---------------------------------------------------------------- simulate
+  // simulate
 
   @Test
   void simulatingChangesNothingAndReadsLessThanARealRun() throws Exception {
@@ -368,7 +368,7 @@ class MinioTest {
     assertThat(minio.keys(bucket)).containsExactly("keep");
   }
 
-  // ---------------------------------------------------------------- the same on virtual-hosted addresses
+  // the same on virtual-hosted addresses
 
   @Test
   void theBucketGoesInThePathForPathStyleAndInTheHostForVirtualHosted() throws Exception {
